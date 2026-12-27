@@ -39,6 +39,14 @@ MODEL_DISPLAY_NAMES = {
     "seasonal_naive_7d": "Seasonal Naive (7-day)",
 }
 
+HOUR_BAND_DISPLAY = {
+    "Night (00-03)": "Night (00:00–04:00)",
+    "Morning (06-11)": "Morning (06:00–12:00)",
+    "Afternoon (12-16)": "Afternoon (12:00–17:00)",
+    "Evening (17-21)": "Evening (17:00–22:00)",
+    "Late (22-23)": "Late (22:00–24:00)",
+}
+
 
 def fmt_inr(value: float, decimals: int = 2, signed: bool = False) -> str:
     """Format INR values with minus sign strictly before ₹ (e.g., −₹21.52)."""
@@ -177,10 +185,7 @@ def fig_city_hour_heatmap(city_hb: pd.DataFrame) -> go.Figure:
     piv = city_hb.pivot(index="city", columns="hour_band", values="cm_per_order")
     cols = [c for c in order if c in piv.columns]
     piv = piv[cols].reindex([c for c in config.CANONICAL_CITIES if c in piv.index])
-    display_cols = [
-        "Night (00:00–04:00)" if c == "Night (00-03)" else c
-        for c in piv.columns
-    ]
+    display_cols = [HOUR_BAND_DISPLAY.get(c, c) for c in piv.columns]
 
     fig = go.Figure(
         data=go.Heatmap(
@@ -220,7 +225,7 @@ def fig_night_cm_by_city(city_dn: pd.DataFrame) -> go.Figure:
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
-            name="Primary (cost_sheet.json)",
+            name="Contribution margin",
             y=night["city"],
             x=night["cm_per_order"],
             orientation="h",
@@ -229,12 +234,12 @@ def fig_night_cm_by_city(city_dn: pd.DataFrame) -> go.Figure:
             customdata=primary_labels,
             textposition="outside",
             textfont=dict(size=13, color=TEXT_COLOR),
-            hovertemplate="%{y}: <b>%{customdata}/order</b><extra>Primary</extra>",
+            hovertemplate="%{y}: <b>%{customdata}/order</b><extra>Contribution margin</extra>",
         )
     )
     fig.add_trace(
         go.Bar(
-            name="Refund-Adjusted Sensitivity",
+            name="After refunds",
             y=night["city"],
             x=night["cm_per_order_refund_adj"],
             orientation="h",
@@ -243,7 +248,7 @@ def fig_night_cm_by_city(city_dn: pd.DataFrame) -> go.Figure:
             customdata=refund_labels,
             textposition="outside",
             textfont=dict(size=13, color=TEXT_COLOR),
-            hovertemplate="%{y}: <b>%{customdata}/order</b><extra>Refund-Adj</extra>",
+            hovertemplate="%{y}: <b>%{customdata}/order</b><extra>After refunds</extra>",
         )
     )
     fig.add_vline(x=0, line_color=TEXT_COLOR, line_width=1.5)

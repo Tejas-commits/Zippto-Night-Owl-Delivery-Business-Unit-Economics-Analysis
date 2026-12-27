@@ -404,12 +404,11 @@ def main() -> None:
     # Executive Verdict Banner directly above KPIs/tabs
     st.markdown(
         "<div class='verdict-banner'>"
-        "<b>Verdict: End blanket free night delivery; keep Bengaluru at ₹25 fee; keep Mumbai on watch; "
-        "consolidate or pause Hyderabad &amp; Gurugram.</b><br/>"
-        "Night orders lose <b>−₹21.52/order</b> on actuals, and free delivery's +36.6% launch lift vanished by Week 16 (0.0%) "
-        "while cutting night variable margin per user −31%. Under a conservative <b>−7% volume adjustment</b> for removing "
-        "free delivery (pooled ITT), Bengaluru stays above break-even (<b>~41.8</b> vs. 37.1 orders/store-night) while Mumbai "
-        "drops to <b>~37.3</b> (marginal break-even) — note this is a <i>₹25-fee scenario</i>, as both cities lose money on blended actuals."
+        "<b>Verdict: End free night delivery. Keep Bengaluru at ₹25, watch Mumbai, "
+        "and consolidate or pause Hyderabad and Gurugram.</b><br/>"
+        "Nights lose <b>₹21.52</b> per order. In a ₹25-fee scenario with 7% fewer orders, "
+        "Bengaluru stays above break-even (<b>41.8</b> vs 37.1 orders per store-night), "
+        "while Mumbai barely does (<b>37.3</b>)."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -459,10 +458,16 @@ def main() -> None:
             d_cm = float(d_df["contribution_margin"].sum() / d_df["orders"].sum())
             n_rider = float(n_df["rider_cost"].sum() / n_df["orders"].sum())
             n_fixed = float(n_df["night_store_cost"].sum() / n_df["orders"].sum())
+            n_cm_phrase = (
+                f"lose ₹{abs(n_cm):.2f}" if n_cm < 0 else f"earn ₹{n_cm:.2f}"
+            )
+            d_cm_phrase = (
+                f"lose ₹{abs(d_cm):.2f}" if d_cm < 0 else f"earn ₹{d_cm:.2f}"
+            )
             _render_finding(
-                f"Night orders earn {charts.fmt_inr(n_cm, 2, signed=True)}/order vs. "
-                f"{charts.fmt_inr(d_cm, 2, signed=True)} daytime, weighed down by "
-                f"{charts.fmt_inr(n_rider, 2)} rider cost and {charts.fmt_inr(n_fixed, 2)} allocated fixed store cost."
+                f"Night orders {n_cm_phrase}/order vs. daytime orders that {d_cm_phrase}/order, "
+                f"weighed down by {charts.fmt_inr(n_rider, 2)} rider cost and "
+                f"{charts.fmt_inr(n_fixed, 2)} allocated fixed store cost."
             )
             st.plotly_chart(charts.fig_margin_waterfall(city_dn), width="stretch")
         else:
@@ -497,7 +502,6 @@ def main() -> None:
             """
         ).df()
         if not week_df.empty:
-            _render_finding("Night orders fell from W9 to W16; daytime held steady.")
             st.plotly_chart(charts.fig_weekly_trend(week_df), width="stretch")
             if filters.week_min != 1 or filters.week_max != 16:
                 st.caption("Showing full W1–W16 weekly trend (City, Hour Band, and Experiment filters still apply) so the W9 launch line has full pre-launch context.")

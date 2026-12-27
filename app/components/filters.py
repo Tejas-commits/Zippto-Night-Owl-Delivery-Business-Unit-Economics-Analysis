@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import streamlit as st
 
 from src import config
+from src.charts import HOUR_BAND_DISPLAY
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,7 @@ def render_sidebar_filters() -> DashboardFilters:
             "Hour Band (IST)",
             options=list(config.HOUR_BAND_ORDER),
             default=list(config.HOUR_BAND_ORDER),
-            format_func=lambda b: "Night (00:00–04:00)" if b == "Night (00-03)" else b,
+            format_func=lambda b: HOUR_BAND_DISPLAY.get(b, b),
             selection_mode="multi",
         )
         hour_bands = list(selected_bands) if selected_bands is not None else []
