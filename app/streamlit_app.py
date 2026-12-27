@@ -257,6 +257,45 @@ def _format_backtest_table(df: pd.DataFrame) -> pd.DataFrame:
     )
 
 
+def _format_balance_table(df: pd.DataFrame) -> pd.DataFrame:
+    """Format pre-launch covariate balance table with plain-English headers."""
+    rows = []
+    for _, r in df.iterrows():
+        metric = str(r["covariate"])
+        if "INR" in metric:
+            ctrl = charts.fmt_inr(r["control_mean"], decimals=2)
+            trt = charts.fmt_inr(r["treatment_mean"], decimals=2)
+        elif "days" in metric:
+            ctrl = f"{float(r['control_mean']):.1f}"
+            trt = f"{float(r['treatment_mean']):.1f}"
+        else:
+            ctrl = f"{float(r['control_mean']):.3f}"
+            trt = f"{float(r['treatment_mean']):.3f}"
+        rows.append(
+            {
+                "Metric": metric,
+                "Control": ctrl,
+                "Free Delivery": trt,
+                "Std. Diff (SMD)": _fmt_signed_num(r["smd"], decimals=4),
+                "Balanced (|SMD| < 0.05)": "Yes" if bool(r["balanced_smd_lt_005"]) else "No",
+                "p-value": _fmt_p(r["p_value"]),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def _format_sla_weekly_table(df: pd.DataFrame) -> pd.DataFrame:
+    """Format weekly night delivery speed & SLA table with plain-English headers."""
+    return pd.DataFrame(
+        {
+            "Week": df["week_num"].map(lambda w: f"W{int(w)}"),
+            "Night Orders": df["night_orders"].map(lambda v: f"{int(v):,}"),
+            "Avg. Delivery (min)": df["avg_delivered_minutes"].map(lambda v: f"{float(v):.2f}"),
+            "On-Time (%)": df["on_time_pct"].map(lambda v: f"{float(v):.2f}%"),
+        }
+    )
+
+
 def _format_city_dn_table(df: pd.DataFrame) -> pd.DataFrame:
     """Format city × day/night summary table with clean INR signs."""
     out = df.sort_values(["day_night", "cm_per_order"], ascending=[False, True]).copy()
@@ -575,12 +614,11 @@ def main() -> None:
         with st.expander("Detail Table: Primary ITT Effects (All 42,000 Assigned Users, W9–W16)", expanded=False):
             st.dataframe(_format_itt_table(itt_df), width="stretch", hide_index=True)
 
-        with st.expander("Pre-Launch Balance Checks & SUTVA Rider-Pool Proxy", expanded=False):
-            c1, c2 = st.columns(2)
-            c1.markdown("**Covariate Balance (W1–W8)**")
-            c1.dataframe(art["exp_balance"], width="stretch", hide_index=True)
-            c2.markdown("**Weekly Night SLA / Rider Congestion Proxy**")
-            c2.dataframe(art["exp_sla_wk"], width="stretch", hide_index=True)
+        with st.expander("Balance checks and delivery speed", expanded=False):
+            st.markdown("**Pre-Launch Covariate Balance (W1–W8)**")
+            st.dataframe(_format_balance_table(art["exp_balance"]), width="stretch", hide_index=True)
+            st.markdown("**Weekly Night Delivery Speed & On-Time % (W9–W16)**")
+            st.dataframe(_format_sla_weekly_table(art["exp_sla_wk"]), width="stretch", hide_index=True)
 
     # ── Tab 4: Daytime Halo ──────────────────────────────────────────────────
     with tabs[3]:
@@ -597,19 +635,11 @@ def main() -> None:
         _render_finding("No sign that night users order more during the day (observational).")
         o_cols = st.columns(2)
         with o_cols[0]:
-            st.metric(
-                "Ordered at night (8,968 users)",
-                f"{ad_pre:.3f} → {ad_post:.3f}",
-                delta=f"{_fmt_signed_num(ad_post - ad_pre, 3)} day orders/user",
-                delta_color="off",
-            )
+            st.metric("Ordered at night (8,968 users)", f"{ad_pre:.3f} → {ad_post:.3f}")
+            st.caption(f"{_fmt_signed_num(ad_post - ad_pre, 3)} day orders/user")
         with o_cols[1]:
-            st.metric(
-                "Never ordered at night (33,032 users)",
-                f"{na_pre:.3f} → {na_post:.3f}",
-                delta=f"{_fmt_signed_num(na_post - na_pre, 3)} day orders/user",
-                delta_color="off",
-            )
+            st.metric("Never ordered at night (33,032 users)", f"{na_pre:.3f} → {na_post:.3f}")
+            st.caption(f"{_fmt_signed_num(na_post - na_pre, 3)} day orders/user")
 
         st.markdown("<hr style='margin: 0.7rem 0; border-color: #E2E8F0;'>", unsafe_allow_html=True)
 
@@ -639,19 +669,15 @@ def main() -> None:
         )
 
         c1, c2, c3 = st.columns(3)
-        c1.metric("Parallel Trends (W1–W7 vs W8)", f"p = {pt['p_value']:.3f}", "Holds ✓", delta_color="off")
-        c2.metric(
-            "DiD: Daytime Orders / User",
-            _fmt_signed_num(did_ord["did_estimate"], 4),
-            f"p = {did_ord['p_value']:.3f} (NS)",
-            delta_color="off",
-        )
-        c3.metric(
-            "DiD: Daytime Var. Margin / User",
-            charts.fmt_inr(did_vm["did_estimate"], 2, signed=True),
-            f"p = {did_vm['p_value']:.3f} · vs. ~{charts.fmt_inr(waived_fee_per_user, 2)} fee waived",
-            delta_color="off",
-        )
+        with c1:
+            st.metric("Pre-Launch Gap Test (W1–W7 vs W8)", f"p = {pt['p_value']:.3f}")
+            st.caption("No significant pre-launch gap")
+        with c2:
+            st.metric("DiD: Daytime Orders / User", _fmt_signed_num(did_ord["did_estimate"], 4))
+            st.caption(f"p = {did_ord['p_value']:.3f} (not significant)")
+        with c3:
+            st.metric("DiD: Daytime Var. Margin / User", charts.fmt_inr(did_vm["did_estimate"], 2, signed=True))
+            st.caption(f"p = {did_vm['p_value']:.3f} · vs. ~{charts.fmt_inr(waived_fee_per_user, 2)} fee waived")
 
         st.plotly_chart(charts.fig_did_event_study(art["did_event"], pt), width="stretch")
 

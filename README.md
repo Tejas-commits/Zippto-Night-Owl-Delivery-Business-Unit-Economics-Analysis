@@ -12,7 +12,7 @@
 |---|---|
 | **Live Interactive Dashboard (+ Read-Only SQL Chat)** | [Open Live Streamlit App](https://zippto-night-owl-delivery-business-unit-economics-analysis-gdg.streamlit.app/) |
 | **Standalone 1-Page CFO Memo (PDF)** | [report/cfo_memo.pdf](report/cfo_memo.pdf) · [Markdown](report/cfo_memo.md) |
-| **Full Analytical Report (PDF, 10 pages)** | [report/zippto_night_owl_report.pdf](report/zippto_night_owl_report.pdf) · [Markdown](report/zippto_night_owl_report.md) |
+| **Full Analytical Report (PDF, 9 pages)** | [report/zippto_night_owl_report.pdf](report/zippto_night_owl_report.pdf) · [Markdown](report/zippto_night_owl_report.md) |
 | **Q1–Q12 Answer Table & SQL Queries** | [report/q1_q12_answer_table.md](report/q1_q12_answer_table.md) · [CSV](report/q1_q12_answer_table.csv) |
 | **AI Judgment Log (M7)** | [AI_JUDGMENT_LOG.md](AI_JUDGMENT_LOG.md) |
 | **Walkthrough Notes** | [WALKTHROUGH_NOTES.md](WALKTHROUGH_NOTES.md) |
@@ -26,7 +26,7 @@
 - **On-Time % (`<= promised`):** Night `80.31%` vs Day `66.58%` (Q5)
 - **Contribution Margin / Order:** Night **`-₹21.52`** (`-₹24.36` refund-adjusted) vs Day **`+₹97.17`** (Q6)
 - **Break-Even Orders / Store-Night:** **`37.1`** at `₹25` fee vs **`61.7`** at `₹0` fee (fixed store cost `₹2,300/store/night`)
-- **Free-Delivery Experiment (ITT, N=42,000):** `+14.86%` pooled lift (`0.7467` vs `0.6501`, `p = 1.66e-10`), decaying `-4.26%/wk` (`p = 0.0022`) to **`-0.03%` in W16 (`p = 0.994`)**
+- **Free-Delivery Experiment (ITT, N=42,000):** `+14.85%` pooled lift (`0.7467` vs `0.6501`, `p = 1.66e-10`), decaying `-4.26%/wk` (`p = 0.0022`) to **`-0.03%` in W16 (`p = 0.994`)**
 - **Bonus A (DiD Halo):** Parallel trends holds (`p = 0.121`); daytime orders/user `+0.039` (`p = 0.125`, NS); daytime variable margin/user `+₹7.18` (`p = 0.014`), still outweighed by `-₹12.48` night loss
 - **Bonus B (4-Week Forecast, W17–W20):** Damped Holt-Winters (`MAPE 3.12%`) projects Bengaluru (`42.9`) & Mumbai (`39.1`) above `37.1` break-even; Gurugram (`22.7`) & Hyderabad (`21.7`) deeply below
 

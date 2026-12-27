@@ -68,16 +68,23 @@ Available cleaned tables:
    - promised_minutes, delivered_minutes, is_on_time (BOOL: delivered <= promised)
    - gmv, refund_amount (negative, already linked by base_order_id), net_gmv (gmv + refund_amount)
    - discount, net_goods_margin, delivery_fee, net_revenue, rider_cost, packaging_cost
-   - contribution_margin_pre_fixed, night_store_cost_allocated, contribution_margin, contribution_margin_refund_adj
+   - contribution_margin_pre_fixed, night_store_cost_allocated
+   - contribution_margin (PRIMARY — matches dashboard: e.g. Bengaluru night = -₹1.77/order, overall night = -₹21.52/order)
+   - contribution_margin_refund_adj (ONLY for explicit refund-adjusted / post-refund questions)
 
 2. store_night_spine (896 rows; 16 night-enabled stores × 56 post-launch dates):
    - store_id, city, night_date, week_num, night_orders, is_zero_order_night
    - gross_gmv, refund_amount, net_gmv, net_revenue, rider_cost, packaging_cost
-   - fixed_night_store_cost (2300.0 per store-night), contribution_margin, contribution_margin_refund_adj, on_time_orders
+   - fixed_night_store_cost (2300.0 per store-night)
+   - contribution_margin (PRIMARY — matches dashboard & cost_sheet.json)
+   - contribution_margin_refund_adj (ONLY when the user explicitly asks about refunds or post-refund margin)
+   - on_time_orders
 
 3. dim_stores (28 rows): store_id, city, night_enabled
 
 Rules:
+- ALWAYS use `contribution_margin` (PRIMARY) by default for contribution margin questions. NEVER use `contribution_margin_refund_adj` unless the user explicitly asks about refund-adjusted or post-refund margin.
+- For "since launch" / post-launch night metrics, filter `is_post_launch = TRUE AND is_night = TRUE`.
 - Use orders_unit_economics for order/city/day/night metrics and store_night_spine for exact night fixed-cost store totals.
 - Never use semicolons for multiple statements. Never query external files. Always stay read-only.
 - Use LIMIT <= 500 where returning detail rows.

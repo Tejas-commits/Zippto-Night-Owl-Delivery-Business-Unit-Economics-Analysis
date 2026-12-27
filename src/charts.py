@@ -132,7 +132,7 @@ def fig_margin_waterfall(city_dn: pd.DataFrame) -> go.Figure:
     measures = ["relative", "relative", "relative", "relative", "relative", "total", "relative", "total"]
 
     fig = make_subplots(
-        rows=1, cols=2, subplot_titles=("Night Orders (00:00–04:00 IST)", "Day Orders (06–23 IST)"),
+        rows=1, cols=2, subplot_titles=("Night Orders (00:00–04:00 IST)", "Day Orders (06:00–24:00 IST)"),
         shared_yaxes=True, horizontal_spacing=0.06,
     )
 
@@ -459,7 +459,7 @@ def fig_did_event_study(event_df: pd.DataFrame, pt_meta: dict) -> go.Figure:
     )
     fig.update_layout(
         **_base_layout(
-            f"Daytime Orders Event Study: Parallel Trends Hold (W1–W8 p = {pt_meta['p_value']:.3f})",
+            f"Daytime Orders Event Study: No significant pre-launch gap (W1–W8 p = {pt_meta['p_value']:.3f})",
             height=420, xaxis_title="Week", yaxis_title="Treat − Control (Day Orders / User)",
         )
     )
@@ -546,10 +546,10 @@ def fig_forecast_fan(
     )
     fig.update_layout(
         **_base_layout(
-            "Night demand stays near 506 orders/day — ~88 short of the 594/day ₹25-fee break-even",
+            "Daily night orders and 4-week forecast",
             subtitle=subtitle,
             height=450,
-            xaxis_title="Date (IST)",
+            xaxis_title="",
             yaxis_title="Daily Night Orders",
         )
     )
@@ -557,12 +557,12 @@ def fig_forecast_fan(
         legend=dict(
             orientation="h",
             yanchor="top",
-            y=-0.20,
+            y=-0.16,
             xanchor="center",
             x=0.5,
             font=dict(size=13, color=TEXT_COLOR),
         ),
-        margin=dict(l=60, r=30, t=82, b=90),
+        margin=dict(l=60, r=30, t=82, b=78),
     )
     return fig
 

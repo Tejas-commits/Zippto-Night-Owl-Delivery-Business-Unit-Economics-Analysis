@@ -89,8 +89,8 @@ def _make_styles(reg: str, bold: str) -> dict[str, ParagraphStyle]:
         "kicker": ParagraphStyle("kicker", fontName=bold, fontSize=8, textColor=TEAL, spaceAfter=2, leading=10),
         "title": ParagraphStyle("title", fontName=bold, fontSize=16, textColor=NAVY, spaceAfter=3, leading=19),
         "subtitle": ParagraphStyle("subtitle", fontName=reg, fontSize=8.5, textColor=SLATE, spaceAfter=6, leading=11),
-        "h1": ParagraphStyle("h1", fontName=bold, fontSize=11, textColor=NAVY, spaceBefore=8, spaceAfter=3, leading=13),
-        "h2": ParagraphStyle("h2", fontName=bold, fontSize=9.5, textColor=TEAL, spaceBefore=6, spaceAfter=2, leading=11.5),
+        "h1": ParagraphStyle("h1", fontName=bold, fontSize=11, textColor=NAVY, spaceBefore=8, spaceAfter=3, leading=13, keepWithNext=True),
+        "h2": ParagraphStyle("h2", fontName=bold, fontSize=9.5, textColor=TEAL, spaceBefore=6, spaceAfter=2, leading=11.5, keepWithNext=True),
         "body": ParagraphStyle("body", fontName=reg, fontSize=8.4, textColor=colors.HexColor("#1F2933"), spaceAfter=3, leading=11.2),
         "body_sm": ParagraphStyle("body_sm", fontName=reg, fontSize=7.4, textColor=colors.HexColor("#1F2933"), spaceAfter=2, leading=9.6),
         "bullet": ParagraphStyle("bullet", fontName=reg, fontSize=8.0, leftIndent=10, firstLineIndent=-6, spaceAfter=2, leading=10.3, textColor=colors.HexColor("#1F2933")),
@@ -101,7 +101,7 @@ def _make_styles(reg: str, bold: str) -> dict[str, ParagraphStyle]:
         "code": ParagraphStyle("code", fontName="Courier", fontSize=6.2, leading=7.8, backColor=LIGHT_BG, borderPadding=4, textColor=NAVY),
         "caption": ParagraphStyle("caption", fontName=reg, fontSize=7.0, textColor=SLATE, alignment=TA_LEFT, spaceBefore=2, spaceAfter=4, leading=8.5),
         "rep_title": ParagraphStyle("rep_title", fontName=bold, fontSize=22, textColor=NAVY, spaceAfter=6, leading=26),
-        "rep_h1": ParagraphStyle("rep_h1", fontName=bold, fontSize=13, textColor=NAVY, spaceBefore=10, spaceAfter=4, leading=16),
+        "rep_h1": ParagraphStyle("rep_h1", fontName=bold, fontSize=13, textColor=NAVY, spaceBefore=8, spaceAfter=3, leading=16, keepWithNext=True),
         "rep_body": ParagraphStyle("rep_body", fontName=reg, fontSize=8.8, textColor=colors.HexColor("#1F2933"), spaceAfter=4, leading=12.0),
     }
 
@@ -175,20 +175,20 @@ def build_cfo_memo(data: dict, reg: str, bold: str, rs: str) -> int:
 ## 1. Decision
 **Verdict: End blanket free night delivery; keep Bengaluru at ₹25 fee; keep Mumbai on watch; consolidate or pause Hyderabad & Gurugram.**
 
-Night orders lose `−₹21.52/order` on actuals, and free delivery's `+36.6%` launch lift vanished by Week 16 (`0.0%`) while cutting night variable margin per user `−31%`. Under a conservative `−7%` volume adjustment for removing free delivery (pooled ITT), Bengaluru stays above break-even (`~{adj_opsn['Bengaluru']:.1f}` vs. `37.1` orders/store-night) while Mumbai drops to `~{adj_opsn['Mumbai']:.1f}` (marginal break-even) — note this is a **₹25-fee scenario**, as both cities lose money on blended actuals.
+Night orders lose `₹21.52/order` on actuals, and free delivery's `+36.6%` launch lift vanished by Week 16 (`0.0%`) while cutting night variable margin per user `−31%`. Under a conservative `−7%` volume adjustment for removing free delivery (pooled ITT), Bengaluru stays above break-even (`~{adj_opsn['Bengaluru']:.1f}` vs. `37.1` orders/store-night) while Mumbai drops to `~{adj_opsn['Mumbai']:.1f}` (marginal break-even) — note this is a **₹25-fee scenario**, as both cities lose money on blended actuals.
 
-1. **End blanket free night delivery immediately.** Free delivery erodes variable margin by `−₹24.73/order` (`−₹12.48/user`) while its order lift decayed to `0.0%` by Week 16.
+1. **End blanket free night delivery immediately.** Free delivery erodes variable margin by `−₹24.73/order` (`−₹12.48/user`) while its order lift decayed to `0.0%` by Week 16. **Crucially, even the ₹25 control group loses `₹8.31/night order`** — ending free delivery alone will not make nights profitable, proving Hyderabad and Gurugram must also be consolidated or paused.
 2. **Keep Bengaluru at the ₹25 delivery fee; keep Mumbai on watch at ₹25.** Unadjusted ₹25-fee scenarios sit at `+₹{ctrl_cm['Bengaluru']:.2f}` and `+₹{ctrl_cm['Mumbai']:.2f}/order`; after a `−7%` volume adjustment, Bengaluru stays safely above break-even (`~{adj_opsn['Bengaluru']:.1f}`) while Mumbai sits right at break-even (`~{adj_opsn['Mumbai']:.1f}`).
-3. **Consolidate or pause night operations in Hyderabad & Gurugram** (cut from 4 to 2 night dark stores/city—or pause entirely), since `22.6` and `23.4` orders/store-night sit ~40% below `37.1`, losing `−₹{abs(ctrl_cm['Hyderabad']):.2f}` and `−₹{abs(ctrl_cm['Gurugram']):.2f}/order` even with the `₹25` fee.
+3. **Consolidate or pause night operations in Hyderabad & Gurugram** (cut from 4 to 2 night dark stores/city—or pause entirely), since `22.6` and `23.4` orders/store-night sit ~40% below `37.1`, losing `₹{abs(ctrl_cm['Hyderabad']):.2f}` and `₹{abs(ctrl_cm['Gurugram']):.2f}/order` even with the `₹25` fee.
 
 ## 2. Three Pieces of Evidence
 - **Unit Economics & City Bifurcation:** Blended night contribution margin is **`-₹21.52/order`** (`-₹24.36` refund-adjusted) vs **`+₹97.17` day**, driven by `₹70.23/order` in fixed night store cost (`₹2,060,800` across `896` store-nights). At the `₹25` fee, variable margin is **`+₹61.99/order`** (break-even = **`37.1` orders/store-night**); at `₹0`, it drops to **`+₹37.26`** (break-even = **`61.7`**). Only **1 of 16** night stores (`SBEN01`, `+₹0.25`) is positive under the blended experiment.
-- **Experiment Readout & Novelty Decay:** Free delivery lifted night orders/user **`+14.86%`** (`0.7467` vs `0.6501`, `p = 1.66e-10`) with **no conversion lift** (`p = 0.377`) or **AOV lift** (`p = 0.707`), while cutting night variable margin/user **`-30.96%`** (`-₹12.48`, `p = 5.50e-48`). Worse, the lift collapsed linearly (**`-4.26%/wk`, `p = 0.0022`**) from `+36.57%` in W9 to **`-0.03%` in W16 (`p = 0.994`)**.
+- **Experiment Readout & Novelty Decay:** Free delivery lifted night orders/user **`+14.85%`** (`0.7467` vs `0.6501`, `p = 1.66e-10`) with **no conversion lift** (`p = 0.377`) or **AOV lift** (`p = 0.707`), while cutting night variable margin/user **`-30.96%`** (`-₹12.48`, `p = 5.50e-48`). Worse, the lift collapsed linearly (**`-4.26%/wk`, `p = 0.0022`**) from `+36.57%` in W9 to **`-0.03%` in W16 (`p = 0.994`)**.
 - **Causal Daytime Halo (DiD) & 4-Week Forecast:** Customer-clustered DiD (parallel trends `p = 0.121`) finds a modest **`+₹7.18/user`** daytime variable margin lift (`p = 0.0143`), which fails to offset the `-₹12.48` night loss (net **`-₹7.47/user`** total variable margin, `p = 0.020`). Damped Holt-Winters forecast (holdout `MAPE 3.12%`) confirms W17–W20 demand stays bifurcated: **Bengaluru (`{fc_city['Bengaluru']:.1f}`)** & **Mumbai (`{fc_city['Mumbai']:.1f}`)** remain above `37.1`; **Gurugram (`{fc_city['Gurugram']:.1f}`)** & **Hyderabad (`{fc_city['Hyderabad']:.1f}`)** stay deeply below.
 
 | City | Avg Orders / Store-Night | W17–W20 Forecast | CM/Ord at ₹25 Fee | CM/Ord at ₹0 Fee | Action |
 |---|---:|---:|---:|---:|---|
-| **Bengaluru** | {ch.loc['Bengaluru','actual_avg_orders_per_store_night']:.1f} | {fc_city['Bengaluru']:.1f} | **+₹{ctrl_cm['Bengaluru']:.2f}** | −₹{abs(free_cm['Bengaluru']):.2f} | Keep @ ₹25 fee |
+| **Bengaluru** | {ch.loc['Bengaluru','actual_avg_orders_per_store_night']:.1f} | {fc_city['Bengaluru']:.1f} | **+₹{ctrl_cm['Bengaluru']:.2f}** | −₹{abs(free_cm['Bengaluru']):.2f} | Keep @ ₹25 fee (~{adj_opsn['Bengaluru']:.1f} adj.) |
 | **Mumbai** | {ch.loc['Mumbai','actual_avg_orders_per_store_night']:.1f} | {fc_city['Mumbai']:.1f} | **+₹{ctrl_cm['Mumbai']:.2f}** | −₹{abs(free_cm['Mumbai']):.2f} | Watch @ ₹25 fee (~{adj_opsn['Mumbai']:.1f} adj.) |
 | **Gurugram** | {ch.loc['Gurugram','actual_avg_orders_per_store_night']:.1f} | {fc_city['Gurugram']:.1f} | −₹{abs(ctrl_cm['Gurugram']):.2f} | −₹{abs(free_cm['Gurugram']):.2f} | Cut 4→2 or pause |
 | **Hyderabad** | {ch.loc['Hyderabad','actual_avg_orders_per_store_night']:.1f} | {fc_city['Hyderabad']:.1f} | −₹{abs(ctrl_cm['Hyderabad']):.2f} | −₹{abs(free_cm['Hyderabad']):.2f} | Cut 4→2 or pause |
@@ -231,9 +231,9 @@ Night orders lose `−₹21.52/order` on actuals, and free delivery's `+36.6%` l
     # 1. Decision Box
     dec_txt = (
         f"<b>1. VERDICT: END BLANKET FREE NIGHT DELIVERY; KEEP BENGALURU AT {rs}25 FEE; KEEP MUMBAI ON WATCH; CONSOLIDATE OR PAUSE HYDERABAD &amp; GURUGRAM</b><br/>"
-        f"Night orders lose <b>−{rs}21.52/order</b> on actuals, and free delivery's +36.6% launch lift vanished by Week 16 (0.0%) while cutting night variable margin per user −31%. "
-        f"Under a conservative <b>−7% volume adjustment</b> for removing free delivery (pooled ITT), Bengaluru stays above break-even (<b>~{adj_opsn['Bengaluru']:.1f}</b> vs. 37.1 orders/store-night) "
-        f"while Mumbai drops to <b>~{adj_opsn['Mumbai']:.1f}</b> (marginal break-even) — note this is a <i>{rs}25-fee scenario</i>, as both cities lose money on blended actuals."
+        f"Night orders lose <b>{rs}21.52/order</b> overall — and <b>even the {rs}25 control group loses {rs}8.31/night order</b>, proving ending free delivery alone will not make nights profitable. "
+        f"Free delivery's +36.6% launch lift vanished by Week 16 (0.0%) while cutting variable margin/user −31%. With a <b>−7% volume adjustment</b> (pooled ITT), Bengaluru stays above break-even (<b>~{adj_opsn['Bengaluru']:.1f}</b> vs. 37.1) "
+        f"while Mumbai sits right at break-even (<b>~{adj_opsn['Mumbai']:.1f}</b>) — a <i>{rs}25-fee scenario</i>, as both lose money on blended actuals."
     )
     dec_tbl = Table([[Paragraph(dec_txt, st["decision_box"])]], colWidths=[184 * mm])
     dec_tbl.setStyle(
@@ -264,7 +264,7 @@ Night orders lose `−₹21.52/order` on actuals, and free delivery's `+36.6%` l
     )
     story.append(
         Paragraph(
-            f"• <b>Experiment Readout &amp; Novelty Decay:</b> Free delivery lifted night orders/user <b>+14.86%</b> (0.7467 vs 0.6501, p=1.66e-10) with "
+            f"• <b>Experiment Readout &amp; Novelty Decay:</b> Free delivery lifted night orders/user <b>+14.85%</b> (0.7467 vs 0.6501, p=1.66e-10) with "
             f"<b>no conversion lift</b> (p=0.377) or <b>AOV lift</b> (p=0.707), while cutting night variable margin/user <b>-30.96%</b> (-{rs}12.48, p=5.50e-48). "
             f"Weekly lift decayed linearly (<b>{nt['slope_pct_per_week']:+.2f}%/wk, p={nt['p_value']:.4f}</b>) from +36.57% in W9 to <b>-0.03% in W16 (p=0.994)</b>.",
             st["bullet"],
@@ -374,6 +374,70 @@ def build_full_report(data: dict, reg: str, bold: str, rs: str) -> int:
     fc_bt = data["fc_bt"]
     fc_meta = data["fc_meta"]
 
+    MODEL_LABELS = {
+        "holt_winters_damped": "Holt-Winters (damped)",
+        "sarimax_100x100_7": "SARIMAX (1,0,0)×(1,0,0,7)",
+        "seasonal_naive_7d": "Seasonal Naive (7d)",
+    }
+
+    def _fmt_p_md(val: float) -> str:
+        v = float(val)
+        return f"{v:.2e}" if 0 < v < 0.0001 else f"{v:.4f}"
+
+    # Strip duplicate H1 title when embedding Q1–Q12 Markdown & normalize ₹-/₹+ signs
+    q12_raw = (config.REPORT_DIR / "q1_q12_answer_table.md").read_text(encoding="utf-8")
+    q12_lines = q12_raw.splitlines()
+    if q12_lines and q12_lines[0].startswith("# "):
+        q12_lines = q12_lines[1:]
+    q12_embedded = "\n".join(q12_lines).lstrip("\n").replace("₹-", "−₹").replace("₹+", "+₹")
+
+    # Cleanly formatted Markdown tables for Section 4 (ITT) & Section 5 (DiD + Forecast)
+    exp_itt_md = pd.DataFrame(
+        [
+            {
+                "Metric": str(r["metric"]),
+                "Control": f"{float(r['control_mean']):.3f}",
+                "Free Delivery": f"{float(r['treatment_mean']):.3f}",
+                "Abs. Diff": f"{float(r['abs_diff']):+.3f}",
+                "Lift (%)": "— (neg. base)" if float(r["control_mean"]) <= 0 else f"{float(r['lift_pct']):+.2f}%",
+                "95% CI": f"[{float(r['ci_low']):+.3f}, {float(r['ci_high']):+.3f}]",
+                "p-value": _fmt_p_md(r["p_value"]),
+            }
+            for _, r in exp_itt.iterrows()
+        ]
+    )
+
+    did_res_md = pd.DataFrame(
+        [
+            {
+                "Outcome": str(r["outcome"]),
+                "Spec": str(r["spec"]),
+                "Pre-Ctrl Mean": f"{float(r['pre_control_mean']):.3f}",
+                "DiD Est.": f"{float(r['did_estimate']):+.4f}",
+                "SE (clustered)": f"{float(r['se_clustered']):.4f}",
+                "95% CI": f"[{float(r['ci_low']):+.4f}, {float(r['ci_high']):+.4f}]",
+                "Lift vs. Pre (%)": f"{float(r['lift_vs_pre_ctrl_pct']):+.2f}%",
+                "p-value": _fmt_p_md(r["p_value"]),
+            }
+            for _, r in did_res.iterrows()
+        ]
+    )
+
+    fc_bt_md = pd.DataFrame(
+        [
+            {
+                "Model": MODEL_LABELS.get(str(r["model"]), str(r["model"])),
+                "MAE": f"{float(r['mae']):.2f}",
+                "RMSE": f"{float(r['rmse']):.2f}",
+                "MAPE (%)": f"{float(r['mape_pct']):.2f}%",
+                "PI80 Cov (%)": f"{float(r['pi80_coverage_pct']):.1f}%",
+                "PI95 Cov (%)": f"{float(r['pi95_coverage_pct']):.1f}%",
+            }
+            for _, r in fc_bt.iterrows()
+        ]
+    )
+    winning_model_label = MODEL_LABELS.get(str(fc_meta["winning_model"]), str(fc_meta["winning_model"]))
+
     # --- Markdown Full Report ---
     md_parts = [
         "# Zippto Night Owl — Full Analytical Report",
@@ -396,27 +460,27 @@ def build_full_report(data: dict, reg: str, bold: str, rs: str) -> int:
         "",
         "## 3. M3 Q1–Q12 Answer Table & SQL",
         "",
-        (config.REPORT_DIR / "q1_q12_answer_table.md").read_text(encoding="utf-8"),
+        q12_embedded,
         "",
         "## 4. M4 Experiment Readout (`free_delivery` vs `control`)",
         f"- **SRM check:** `chi2 = {exp_meta['srm']['chi2_stat']:.4f}, p = {exp_meta['srm']['p_value']:.4f}` (clean).",
         f"- **City balance:** `p = {exp_meta['city_balance_p_value']:.4f}` (clean); **100% delivery-fee compliance**.",
         f"- **Novelty decay trend:** `slope = {exp_meta['novelty_trend']['slope_pct_per_week']:+.3f}%/wk, p = {exp_meta['novelty_trend']['p_value']:.4f}`.",
         "",
-        _df_to_md(exp_itt[["metric", "control_mean", "treatment_mean", "abs_diff", "lift_pct", "ci_low", "ci_high", "p_value"]]),
+        _df_to_md(exp_itt_md),
         "",
         "![Novelty Decay](figures/05_novelty_decay.png)",
         "",
         "## 5. Bonus Analyses: Daytime Halo (DiD) & 4-Week Forecast",
-        f"- **Parallel trends (W1–W7 vs W8):** `p = {did_meta['parallel_trends_test']['p_value']:.4f}` (holds).",
+        f"- **Parallel trends (W1–W7 vs W8):** `p = {did_meta['parallel_trends_test']['p_value']:.4f}` (no significant pre-launch gap).",
         "",
-        _df_to_md(did_res),
+        _df_to_md(did_res_md),
         "",
         "![DiD Event Study](figures/06_did_event_study.png)",
         "",
-        f"- **Winning forecast model:** `{fc_meta['winning_model']}` (train D1–42, test D43–56).",
+        f"- **Winning forecast model:** **{winning_model_label}** (train D1–42, test D43–56).",
         "",
-        _df_to_md(fc_bt),
+        _df_to_md(fc_bt_md),
         "",
         "![4-Week Forecast](figures/07_forecast_28d.png)",
         "",
@@ -445,14 +509,14 @@ def build_full_report(data: dict, reg: str, bold: str, rs: str) -> int:
     story.append(Spacer(1, 8))
     story.append(
         Paragraph(
-            f"End-to-end audit of night delivery (00:00–03:59 IST), unit economics waterfall, Q1–Q12 SQL answer table, "
+            f"End-to-end audit of night delivery (00:00–04:00 IST), unit economics waterfall, Q1–Q12 SQL answer table, "
             f"free-delivery experiment readout, causal Difference-in-Differences halo test, and 4-week demand forecast.",
             st["rep_body"],
         )
     )
     story.append(Spacer(1, 18))
     kpi_rows = [
-        ["Metric", "Night (00:00–04:00 IST)", "Day (06–23 IST)", "Key Takeaway"],
+        ["Metric", "Night (00:00–04:00 IST)", "Day (06:00–24:00 IST)", "Key Takeaway"],
         ["Delivered Orders (W9–W16)", "29,343 (16.89%)", "144,383 (83.11%)", "316,981 total over W1–W16"],
         ["AOV (Gross GMV)", f"{rs}475.08", f"{rs}575.30", f"Night baskets {rs}100 smaller"],
         ["Contribution Margin / Order", f"-{rs}21.52 (adj -{rs}24.36)", f"+{rs}97.17 (adj +{rs}94.88)", f"{rs}70.23 fixed store drag"],
@@ -533,12 +597,13 @@ def build_full_report(data: dict, reg: str, bold: str, rs: str) -> int:
     itt_rows = [["Metric", "Control", "Treat", "Diff", "Lift %", "95% CI", "p-value"]]
     for _, r in exp_itt.iterrows():
         m_txt = str(r["metric"]).replace("₹", rs)
+        lift_txt = "— (neg. base)" if float(r["control_mean"]) <= 0 else f"{r['lift_pct']:+.2f}%"
         itt_rows.append([
             Paragraph(m_txt, st["cell"]),
             f"{r['control_mean']:.3f}",
             f"{r['treatment_mean']:.3f}",
             f"{r['abs_diff']:+.3f}",
-            f"{r['lift_pct']:+.2f}%",
+            lift_txt,
             f"[{r['ci_low']:+.3f}, {r['ci_high']:+.3f}]",
             f"{r['p_value']:.2e}",
         ])
@@ -564,27 +629,32 @@ def build_full_report(data: dict, reg: str, bold: str, rs: str) -> int:
             f"{r['p_value']:.4f}",
         ])
     story.append(_build_styled_table(did_rows, [58 * mm, 31 * mm, 20 * mm, 18 * mm, 37 * mm, 18 * mm], reg, bold, font_size=6.8))
-    story.append(Spacer(1, 4))
-    story.append(Image(str(config.FIGURES_DIR / "06_did_event_study.png"), width=178 * mm, height=74 * mm))
+    story.append(Spacer(1, 3))
+    img_did = Image(str(config.FIGURES_DIR / "06_did_event_study.png"), width=148 * mm, height=62 * mm)
+    img_did.hAlign = "CENTER"
+    story.append(img_did)
 
-    story.append(Spacer(1, 8))
+    story.append(Spacer(1, 5))
     story.append(Paragraph("5B. 4-Week Night Demand Forecast (W17–W20: 23 Nov–20 Dec 2026)", st["h2"]))
     bt_rows = [["Model", "MAE", "RMSE", "MAPE %", "PI80 Cov%", "PI95 Cov%"]]
     for _, r in fc_bt.iterrows():
-        bt_rows.append([str(r["model"]), f"{r['mae']:.2f}", f"{r['rmse']:.2f}", f"{r['mape_pct']:.2f}%", f"{r['pi80_coverage_pct']:.1f}%", f"{r['pi95_coverage_pct']:.1f}%"])
-    story.append(_build_styled_table(bt_rows, [48 * mm, 24 * mm, 24 * mm, 26 * mm, 30 * mm, 30 * mm], reg, bold, font_size=7.2))
-    story.append(Spacer(1, 4))
-    story.append(Image(str(config.FIGURES_DIR / "07_forecast_28d.png"), width=178 * mm, height=76 * mm))
+        m_name = MODEL_LABELS.get(str(r["model"]), str(r["model"]))
+        bt_rows.append([m_name, f"{r['mae']:.2f}", f"{r['rmse']:.2f}", f"{r['mape_pct']:.2f}%", f"{r['pi80_coverage_pct']:.1f}%", f"{r['pi95_coverage_pct']:.1f}%"])
+    story.append(_build_styled_table(bt_rows, [50 * mm, 23 * mm, 23 * mm, 26 * mm, 30 * mm, 30 * mm], reg, bold, font_size=7.0))
+    story.append(Spacer(1, 3))
+    img_fc = Image(str(config.FIGURES_DIR / "07_forecast_28d.png"), width=146 * mm, height=62 * mm)
+    img_fc.hAlign = "CENTER"
+    story.append(img_fc)
 
     # Section 6: M7 AI Judgment Log note
-    story.append(Spacer(1, 10))
+    story.append(Spacer(1, 6))
     story.append(Paragraph("6. M7 AI Judgment Log (Highlights)", st["rep_h1"]))
     story.append(
         Paragraph(
             "Full audit trail in AI_JUDGMENT_LOG.md. Key catches verified independently: (1) BLR/Hyd city codes (19,076 rows), "
             "(2) 2,569 near-duplicate order_ids differing in city spelling or UTC/IST format, (3) 1,357 night-order refunds stamped "
             "in DAY hours, (4) DuckDB 2.0 auto-casting ISO 'Z' timestamps to OS local timezone before pinning VARCHAR, "
-            "(5) DECIMAL(5,1) vs float typing on fixed night store costs, (6) novelty decay turning a +14.86% pooled lift into -0.03% by W16, "
+            "(5) DECIMAL(5,1) vs float typing on fixed night store costs, (6) novelty decay turning a +14.85% pooled lift into -0.03% by W16, "
             "and (7) observational selection bias vs causal DiD for daytime halo.",
             st["rep_body"],
         )

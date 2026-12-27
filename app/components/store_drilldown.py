@@ -137,7 +137,7 @@ def render_store_drilldown(con: duckdb.DuckDBPyConnection, cities: list[str]) ->
             x=blended_be,
             line_dash="dash",
             line_color=PALETTE["coral"],
-            annotation_text=f"Actual blended break-even ({blended_be:.1f})",
+            annotation_text=f"Network-average break-even ({blended_be:.1f}); individual stores vary",
             annotation_position="top left",
             annotation_font=dict(size=13, color=TEXT_COLOR),
         )

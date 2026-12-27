@@ -35,7 +35,7 @@ FROM orders_unit_economics
 WHERE is_post_launch = TRUE
 GROUP BY day_night
 ORDER BY day_night DESC"
-Q6,What is the contribution margin per order for night and day since launch (incl. zero-order store-nights)?,Night: ₹-21.52 (refund-adj: ₹-24.36); Day: ₹+97.17 (refund-adj: ₹+94.88),INR / order,Primary follows `cost_sheet.json` verbatim (`0.22*(GMV-discount)+delivery_fee - rider - packaging - fixed_night_store`). Refund-adjusted sensitivity (`-0.22*abs(refund_gmv)`) shown alongside.,"WITH day_metrics AS (
+Q6,What is the contribution margin per order for night and day since launch (incl. zero-order store-nights)?,Night: −₹21.52 (refund-adj: −₹24.36); Day: +₹97.17 (refund-adj: +₹94.88),INR / order,Primary follows `cost_sheet.json` verbatim (`0.22*(GMV-discount)+delivery_fee - rider - packaging - fixed_night_store`). Refund-adjusted sensitivity (`-0.22*abs(refund_gmv)`) shown alongside.,"WITH day_metrics AS (
     SELECT
         'Day' AS segment,
         COUNT(*) AS orders,
@@ -72,7 +72,7 @@ FROM (
     UNION ALL
     SELECT * FROM day_metrics
 )"
-Q7,Which city has the most negative contribution margin per night order?,"Hyderabad (₹-52.14); others: Gurugram ₹-50.65, Mumbai ₹-9.41, Bengaluru ₹-1.77",INR / night order,"Computed from explicit `store_night_spine` (₹2,300/store/night fixed cost).","SELECT
+Q7,Which city has the most negative contribution margin per night order?,"Hyderabad (−₹52.14); others: Gurugram −₹50.65, Mumbai −₹9.41, Bengaluru −₹1.77",INR / night order,"Computed from explicit `store_night_spine` (₹2,300/store/night fixed cost).","SELECT
     city,
     SUM(night_orders) AS night_orders,
     ROUND(SUM(contribution_margin), 2) AS total_night_cm_inr,

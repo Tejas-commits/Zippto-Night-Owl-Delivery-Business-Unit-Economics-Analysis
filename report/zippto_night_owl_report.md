@@ -51,8 +51,6 @@ See standalone 1-page executive memo: [cfo_memo.md](cfo_memo.md) / [cfo_memo.pdf
 
 ## 3. M3 Q1–Q12 Answer Table & SQL
 
-# Zippto Night Owl — Q1 to Q12 Answer Table
-
 All answers computed on **cleaned** data (`orders_delivered_clean`, `orders_refunds_clean`, `store_night_spine`, `dim_experiment`) via [03_questions_q1_q12.sql](../sql/03_questions_q1_q12.sql).
 
 | ID | Question | Answer | Unit | Footnote |
@@ -62,8 +60,8 @@ All answers computed on **cleaned** data (`orders_delivered_clean`, `orders_refu
 | **Q3** | What share of orders since launch are night orders (%)? | 16.8904% (29,343 / 173,726) | % | Night = 00:00–03:59 IST; since launch = >= 2026-09-28 00:00 IST. |
 | **Q4** | What is the average order value (GMV) of night and day orders since launch? | Night: ₹475.08; Day: ₹575.30 | INR / order | Gross GMV per DELIVERED order. |
 | **Q5** | What is the on-time % (delivered within promised minutes) for night and day since launch? | Night: 80.31% (strict <: 71.66%); Day: 66.58% (strict <: 55.62%) | % | Inclusive SLA `delivered_minutes <= promised_minutes` (strict `<` also shown in query). |
-| **Q6** | What is the contribution margin per order for night and day since launch (incl. zero-order store-nights)? | Night: ₹-21.52 (refund-adj: ₹-24.36); Day: ₹+97.17 (refund-adj: ₹+94.88) | INR / order | Primary follows `cost_sheet.json` verbatim (`0.22*(GMV-discount)+delivery_fee - rider - packaging - fixed_night_store`). Refund-adjusted sensitivity (`-0.22*abs(refund_gmv)`) shown alongside. |
-| **Q7** | Which city has the most negative contribution margin per night order? | Hyderabad (₹-52.14); others: Gurugram ₹-50.65, Mumbai ₹-9.41, Bengaluru ₹-1.77 | INR / night order | Computed from explicit `store_night_spine` (₹2,300/store/night fixed cost). |
+| **Q6** | What is the contribution margin per order for night and day since launch (incl. zero-order store-nights)? | Night: −₹21.52 (refund-adj: −₹24.36); Day: +₹97.17 (refund-adj: +₹94.88) | INR / order | Primary follows `cost_sheet.json` verbatim (`0.22*(GMV-discount)+delivery_fee - rider - packaging - fixed_night_store`). Refund-adjusted sensitivity (`-0.22*abs(refund_gmv)`) shown alongside. |
+| **Q7** | Which city has the most negative contribution margin per night order? | Hyderabad (−₹52.14); others: Gurugram −₹50.65, Mumbai −₹9.41, Bengaluru −₹1.77 | INR / night order | Computed from explicit `store_night_spine` (₹2,300/store/night fixed cost). |
 | **Q8** | What is the night repeat rate (% of night customers with >=2 night orders since launch)? | 85.72% (7,687 / 8,968) | % | Denominator = unique customers with >=1 delivered night order post-launch. |
 | **Q9** | What is the refund rate (refunded GMV as % of GMV) for night and day since launch? | Night: 2.72%; Day: 1.81% | % of GMV | Attributed using parent DELIVERED order's `orig_is_night` (avoids refund timestamp trap). |
 | **Q10** | How many duplicate order rows did you remove? | 3,702 (3,685 non-test + 17 test) | rows | 3,702 total duplicate `order_id` rows removed (3,685 non-test + 17 test duplicate rows; 1,133 were exact full-row duplicates). |
@@ -269,48 +267,47 @@ FROM grp g
 ORDER BY g.experiment_group DESC;
 ```
 
-
 ## 4. M4 Experiment Readout (`free_delivery` vs `control`)
 - **SRM check:** `chi2 = 0.9147, p = 0.3389` (clean).
 - **City balance:** `p = 0.4925` (clean); **100% delivery-fee compliance**.
 - **Novelty decay trend:** `slope = -4.258%/wk, p = 0.0022`.
 
-| metric | control_mean | treatment_mean | abs_diff | lift_pct | ci_low | ci_high | p_value |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Night conversion (>=1 night order) | 0.2117500717634676 | 0.21528106929566784 | 0.0035309975322002363 | 1.6675307369645065 | -0.004307049686671501 | 0.011369044751071974 | 0.3772794577213896 |
-| Night orders / assigned user (Q12) | 0.6501291742416994 | 0.74670584889563 | 0.0965766746539306 | 14.854997818945147 | 0.06696001601422705 | 0.12619333329363416 | 1.6609750493178335e-10 |
-| Night GMV / assigned user | 308.5140680317673 | 355.0854682908333 | 46.571400259066024 | 15.095389508873435 | 32.03056105886523 | 61.11223945926682 | 3.473284514696809e-10 |
-| Night AOV (conditional on ordering) | 474.54272205460296 | 475.5359407134696 | 0.9932186588666241 | 0.20930015627809162 | -4.189163552374633 | 6.175600870107881 | 0.7071809123366546 |
-| Night variable margin / assigned user (pre-fixed) | 40.298439871782605 | 27.821053189875823 | -12.477386681906783 | -30.96245592039304 | -14.155448192643663 | -10.799325171169903 | 5.50278393640362e-48 |
-| Night variable margin / order (pre-fixed) | 61.98528149238354 | 37.25838391519614 | -24.7268975771874 | -39.89156293534898 | -25.862695789601997 | -23.591099364772806 | 0.0 |
-| Night contribution margin / assigned user | -5.405773831131601 | -24.576829319446738 | -19.171055488315137 | 354.64035468724046 | -20.49997389469436 | -17.842137081935913 | 4.880992627371461e-174 |
-| Night contribution margin / order | -8.314922703533206 | -32.9136692257006 | -24.598746522167396 | 295.8385471426549 | -25.888407510024685 | -23.309085534310107 | 9.307166993739612e-299 |
-| Total (Day+Night) net revenue / assigned user | 557.1440948521673 | 557.3239387145701 | 0.17984386240277672 | 0.032279595900686076 | -8.92709485641639 | 9.286782581221944 | 0.9691245812488299 |
-| Total (Day+Night) variable margin / assigned user | 371.8356554683762 | 364.3706256043227 | -7.46502986405352 | -2.0076153952074183 | -13.77210549527846 | -1.1579542328285806 | 0.020352544308028533 |
+| Metric | Control | Free Delivery | Abs. Diff | Lift (%) | 95% CI | p-value |
+| --- | --- | --- | --- | --- | --- | --- |
+| Night conversion (>=1 night order) | 0.212 | 0.215 | +0.004 | +1.67% | [-0.004, +0.011] | 0.3773 |
+| Night orders / assigned user (Q12) | 0.650 | 0.747 | +0.097 | +14.85% | [+0.067, +0.126] | 1.66e-10 |
+| Night GMV / assigned user | 308.514 | 355.085 | +46.571 | +15.10% | [+32.031, +61.112] | 3.47e-10 |
+| Night AOV (conditional on ordering) | 474.543 | 475.536 | +0.993 | +0.21% | [-4.189, +6.176] | 0.7072 |
+| Night variable margin / assigned user (pre-fixed) | 40.298 | 27.821 | -12.477 | -30.96% | [-14.155, -10.799] | 5.50e-48 |
+| Night variable margin / order (pre-fixed) | 61.985 | 37.258 | -24.727 | -39.89% | [-25.863, -23.591] | 0.0000 |
+| Night contribution margin / assigned user | -5.406 | -24.577 | -19.171 | — (neg. base) | [-20.500, -17.842] | 4.88e-174 |
+| Night contribution margin / order | -8.315 | -32.914 | -24.599 | — (neg. base) | [-25.888, -23.309] | 9.31e-299 |
+| Total (Day+Night) net revenue / assigned user | 557.144 | 557.324 | +0.180 | +0.03% | [-8.927, +9.287] | 0.9691 |
+| Total (Day+Night) variable margin / assigned user | 371.836 | 364.371 | -7.465 | -2.01% | [-13.772, -1.158] | 0.0204 |
 
 ![Novelty Decay](figures/05_novelty_decay.png)
 
 ## 5. Bonus Analyses: Daytime Halo (DiD) & 4-Week Forecast
-- **Parallel trends (W1–W7 vs W8):** `p = 0.1212` (holds).
+- **Parallel trends (W1–W7 vs W8):** `p = 0.1212` (no significant pre-launch gap).
 
-| outcome | spec | pre_control_mean | did_estimate | se_clustered | t_stat | p_value | ci_low | ci_high | lift_vs_pre_ctrl_pct |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Daytime orders / user (8-wk period) | Main (no city FE) | 3.4141230504257964 | 0.03917875798819017 | 0.025549064510858692 | 1.533471332053613 | 0.1251597649162406 | -0.010896488291783316 | 0.08925400426816366 | 1.147549675554428 |
-| Daytime orders / user (8-wk period) | Robustness (+ city FE) | 3.4141230504257964 | 0.03917875798818669 | 0.02554952077810535 | 1.5334439470880763 | 0.12516650759063727 | -0.010897382559157578 | 0.08925489853553095 | 1.147549675554326 |
-| Daytime GMV / user (8-wk period, INR) | Main (no city FE) | 1972.910631996938 | 38.52646781640933 | 16.343371888499174 | 2.357314517423445 | 0.018407648698968496 | 6.494047529006579 | 70.55888810381208 | 1.9527730851860057 |
-| Daytime GMV / user (8-wk period, INR) | Robustness (+ city FE) | 1972.910631996938 | 38.52646781640709 | 16.343663756144228 | 2.357272420140403 | 0.018409735799091394 | 6.493475478931785 | 70.5594601538824 | 1.9527730851858924 |
-| Daytime variable margin / user (8-wk period, INR) | Main (no city FE) | 333.56922748062385 | 7.183363452899099 | 2.933489037095936 | 2.4487439230420334 | 0.014335532703684643 | 1.4338305911479816 | 12.932896314650215 | 2.1534850523093776 |
-| Daytime variable margin / user (8-wk period, INR) | Robustness (+ city FE) | 333.56922748062385 | 7.183363452898691 | 2.9335414247269966 | 2.4487001929987042 | 0.014337273119650157 | 1.4337279132774592 | 12.932998992519924 | 2.153485052309255 |
+| Outcome | Spec | Pre-Ctrl Mean | DiD Est. | SE (clustered) | 95% CI | Lift vs. Pre (%) | p-value |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Daytime orders / user (8-wk period) | Main (no city FE) | 3.414 | +0.0392 | 0.0255 | [-0.0109, +0.0893] | +1.15% | 0.1252 |
+| Daytime orders / user (8-wk period) | Robustness (+ city FE) | 3.414 | +0.0392 | 0.0255 | [-0.0109, +0.0893] | +1.15% | 0.1252 |
+| Daytime GMV / user (8-wk period, INR) | Main (no city FE) | 1972.911 | +38.5265 | 16.3434 | [+6.4940, +70.5589] | +1.95% | 0.0184 |
+| Daytime GMV / user (8-wk period, INR) | Robustness (+ city FE) | 1972.911 | +38.5265 | 16.3437 | [+6.4935, +70.5595] | +1.95% | 0.0184 |
+| Daytime variable margin / user (8-wk period, INR) | Main (no city FE) | 333.569 | +7.1834 | 2.9335 | [+1.4338, +12.9329] | +2.15% | 0.0143 |
+| Daytime variable margin / user (8-wk period, INR) | Robustness (+ city FE) | 333.569 | +7.1834 | 2.9335 | [+1.4337, +12.9330] | +2.15% | 0.0143 |
 
 ![DiD Event Study](figures/06_did_event_study.png)
 
-- **Winning forecast model:** `holt_winters_damped` (train D1–42, test D43–56).
+- **Winning forecast model:** **Holt-Winters (damped)** (train D1–42, test D43–56).
 
-| model | mae | rmse | mape_pct | pi80_coverage_pct | pi95_coverage_pct |
+| Model | MAE | RMSE | MAPE (%) | PI80 Cov (%) | PI95 Cov (%) |
 | --- | --- | --- | --- | --- | --- |
-| holt_winters_damped | 15.4923567893328 | 20.26980791128116 | 3.116245048602681 | 92.85714285714286 | 100.0 |
-| sarimax_100x100_7 | 18.29479824734357 | 25.48320857281139 | 3.730808187453288 | 92.85714285714286 | 92.85714285714286 |
-| seasonal_naive_7d | 19.357142857142858 | 27.33260742357795 | 3.9121208305246236 | 85.71428571428571 | 92.85714285714286 |
+| Holt-Winters (damped) | 15.49 | 20.27 | 3.12% | 92.9% | 100.0% |
+| SARIMAX (1,0,0)×(1,0,0,7) | 18.29 | 25.48 | 3.73% | 92.9% | 92.9% |
+| Seasonal Naive (7d) | 19.36 | 27.33 | 3.91% | 85.7% | 92.9% |
 
 ![4-Week Forecast](figures/07_forecast_28d.png)
 
