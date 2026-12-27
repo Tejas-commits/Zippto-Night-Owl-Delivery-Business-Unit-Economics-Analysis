@@ -10,7 +10,7 @@
 
 | Deliverable | Link |
 |---|---|
-| **Live Interactive Dashboard (+ Read-Only SQL Chat)** | [Live Streamlit Dashboard URL](#) *(paste URL after Streamlit Cloud deploy)* |
+| **Live Interactive Dashboard (+ Read-Only SQL Chat)** | [Open Live Streamlit App](https://zippto-night-owl-delivery-business-unit-economics-analysis-gdg.streamlit.app/) |
 | **Standalone 1-Page CFO Memo (PDF)** | [report/cfo_memo.pdf](report/cfo_memo.pdf) · [Markdown](report/cfo_memo.md) |
 | **Full Analytical Report (PDF, 10 pages)** | [report/zippto_night_owl_report.pdf](report/zippto_night_owl_report.pdf) · [Markdown](report/zippto_night_owl_report.md) |
 | **Q1–Q12 Answer Table & SQL Queries** | [report/q1_q12_answer_table.md](report/q1_q12_answer_table.md) · [CSV](report/q1_q12_answer_table.csv) |

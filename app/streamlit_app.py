@@ -44,7 +44,7 @@ CUSTOM_CSS = """
     color: #1E293B;
   }
   .block-container {
-    padding-top: 1.35rem;
+    padding-top: 2.75rem;
     padding-bottom: 1.5rem;
   }
   .page-title {
