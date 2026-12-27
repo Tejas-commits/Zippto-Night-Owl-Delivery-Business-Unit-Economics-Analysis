@@ -158,6 +158,13 @@ def build_cfo_memo(data: dict, reg: str, bold: str, rs: str) -> int:
     # 3) Cutting night refund rate from 2.72% to day 1.81% on ₹475 AOV (~15,719 orders/mo * 0.91% * ₹475 * 0.22 margin)
     sav_refund_audit = (29343 / 56.0) * 30.0 * 0.0091 * 475.08 * 0.22
 
+    # Conservative -7% volume adjustment for removing free delivery (pooled ITT: 1 / (1 + 0.5 * 14.85%) ≈ 0.93)
+    adj_factor = 0.93
+    adj_opsn = {
+        city: float(ch.loc[city, "actual_avg_orders_per_store_night"]) * adj_factor
+        for city in ["Bengaluru", "Mumbai", "Gurugram", "Hyderabad"]
+    }
+
     # --- Markdown Memo ---
     memo_md = f"""# CFO Memo — Zippto Night Owl: Stop Blanket Free Delivery & Right-Size Night Stores
 
@@ -166,9 +173,13 @@ def build_cfo_memo(data: dict, reg: str, bold: str, rs: str) -> int:
 ---
 
 ## 1. Decision
-1. **End blanket free night delivery immediately.** Free delivery erodes variable margin by `-₹24.73/order` (`-₹12.48/user`) while its order lift has already decayed to zero by Week 16.
-2. **Keep Night Owl running in Bengaluru & Mumbai at the standard `₹25` delivery fee**, where both cities are already profitable (`+₹10.67/order` and `+₹4.52/order` at steady-state volume).
-3. **Consolidate or pause night operations in Hyderabad & Gurugram** (cut from 4 to 2 night dark stores/city—or pause entirely), since `22.6` and `23.4` orders/store-night sit ~40% below the `37.1` break-even bar, losing `-₹38.52` and `-₹37.26/order` even with the `₹25` fee.
+**Verdict: End blanket free night delivery; keep Bengaluru at ₹25 fee; keep Mumbai on watch; consolidate or pause Hyderabad & Gurugram.**
+
+Night orders lose `−₹21.52/order` on actuals, and free delivery's `+36.6%` launch lift vanished by Week 16 (`0.0%`) while cutting night variable margin per user `−31%`. Under a conservative `−7%` volume adjustment for removing free delivery (pooled ITT), Bengaluru stays above break-even (`~{adj_opsn['Bengaluru']:.1f}` vs. `37.1` orders/store-night) while Mumbai drops to `~{adj_opsn['Mumbai']:.1f}` (marginal break-even) — note this is a **₹25-fee scenario**, as both cities lose money on blended actuals.
+
+1. **End blanket free night delivery immediately.** Free delivery erodes variable margin by `−₹24.73/order` (`−₹12.48/user`) while its order lift decayed to `0.0%` by Week 16.
+2. **Keep Bengaluru at the ₹25 delivery fee; keep Mumbai on watch at ₹25.** Unadjusted ₹25-fee scenarios sit at `+₹{ctrl_cm['Bengaluru']:.2f}` and `+₹{ctrl_cm['Mumbai']:.2f}/order`; after a `−7%` volume adjustment, Bengaluru stays safely above break-even (`~{adj_opsn['Bengaluru']:.1f}`) while Mumbai sits right at break-even (`~{adj_opsn['Mumbai']:.1f}`).
+3. **Consolidate or pause night operations in Hyderabad & Gurugram** (cut from 4 to 2 night dark stores/city—or pause entirely), since `22.6` and `23.4` orders/store-night sit ~40% below `37.1`, losing `−₹{abs(ctrl_cm['Hyderabad']):.2f}` and `−₹{abs(ctrl_cm['Gurugram']):.2f}/order` even with the `₹25` fee.
 
 ## 2. Three Pieces of Evidence
 - **Unit Economics & City Bifurcation:** Blended night contribution margin is **`-₹21.52/order`** (`-₹24.36` refund-adjusted) vs **`+₹97.17` day**, driven by `₹70.23/order` in fixed night store cost (`₹2,060,800` across `896` store-nights). At the `₹25` fee, variable margin is **`+₹61.99/order`** (break-even = **`37.1` orders/store-night**); at `₹0`, it drops to **`+₹37.26`** (break-even = **`61.7`**). Only **1 of 16** night stores (`SBEN01`, `+₹0.25`) is positive under the blended experiment.
@@ -177,10 +188,10 @@ def build_cfo_memo(data: dict, reg: str, bold: str, rs: str) -> int:
 
 | City | Avg Orders / Store-Night | W17–W20 Forecast | CM/Ord at ₹25 Fee | CM/Ord at ₹0 Fee | Action |
 |---|---:|---:|---:|---:|---|
-| **Bengaluru** | {ch.loc['Bengaluru','actual_avg_orders_per_store_night']:.1f} | {fc_city['Bengaluru']:.1f} | **+₹{ctrl_cm['Bengaluru']:.2f}** | -₹{abs(free_cm['Bengaluru']):.2f} | Keep @ ₹25 fee |
-| **Mumbai** | {ch.loc['Mumbai','actual_avg_orders_per_store_night']:.1f} | {fc_city['Mumbai']:.1f} | **+₹{ctrl_cm['Mumbai']:.2f}** | -₹{abs(free_cm['Mumbai']):.2f} | Keep @ ₹25 fee |
-| **Gurugram** | {ch.loc['Gurugram','actual_avg_orders_per_store_night']:.1f} | {fc_city['Gurugram']:.1f} | -₹{abs(ctrl_cm['Gurugram']):.2f} | -₹{abs(free_cm['Gurugram']):.2f} | Cut 4→2 or pause |
-| **Hyderabad** | {ch.loc['Hyderabad','actual_avg_orders_per_store_night']:.1f} | {fc_city['Hyderabad']:.1f} | -₹{abs(ctrl_cm['Hyderabad']):.2f} | -₹{abs(free_cm['Hyderabad']):.2f} | Cut 4→2 or pause |
+| **Bengaluru** | {ch.loc['Bengaluru','actual_avg_orders_per_store_night']:.1f} | {fc_city['Bengaluru']:.1f} | **+₹{ctrl_cm['Bengaluru']:.2f}** | −₹{abs(free_cm['Bengaluru']):.2f} | Keep @ ₹25 fee |
+| **Mumbai** | {ch.loc['Mumbai','actual_avg_orders_per_store_night']:.1f} | {fc_city['Mumbai']:.1f} | **+₹{ctrl_cm['Mumbai']:.2f}** | −₹{abs(free_cm['Mumbai']):.2f} | Watch @ ₹25 fee (~{adj_opsn['Mumbai']:.1f} adj.) |
+| **Gurugram** | {ch.loc['Gurugram','actual_avg_orders_per_store_night']:.1f} | {fc_city['Gurugram']:.1f} | −₹{abs(ctrl_cm['Gurugram']):.2f} | −₹{abs(free_cm['Gurugram']):.2f} | Cut 4→2 or pause |
+| **Hyderabad** | {ch.loc['Hyderabad','actual_avg_orders_per_store_night']:.1f} | {fc_city['Hyderabad']:.1f} | −₹{abs(ctrl_cm['Hyderabad']):.2f} | −₹{abs(free_cm['Hyderabad']):.2f} | Cut 4→2 or pause |
 
 ## 3. Risks
 1. **Habitual night-user churn (`85.72%` repeat rate)** when removing `₹0` delivery — mitigate via a **`₹600+` minimum order value (MOV)** fee waiver rather than blanket free delivery.
@@ -219,10 +230,10 @@ def build_cfo_memo(data: dict, reg: str, bold: str, rs: str) -> int:
 
     # 1. Decision Box
     dec_txt = (
-        f"<b>1. DECISION — CONDITIONAL CONTINUE (NO BLANKET FREE DELIVERY)</b><br/>"
-        f"• <b>End blanket free night delivery immediately.</b> It burns <b>{rs}24.73/order</b> ({rs}12.48/user) while lift decayed to <b>-0.03%</b> in W16.<br/>"
-        f"• <b>Keep Night Owl in Bengaluru &amp; Mumbai at {rs}25 fee</b> — already profitable at <b>+{rs}{ctrl_cm['Bengaluru']:.2f}</b> and <b>+{rs}{ctrl_cm['Mumbai']:.2f}/order</b>.<br/>"
-        f"• <b>Consolidate (4→2 stores/city) or pause Hyderabad &amp; Gurugram</b> — losing <b>-{rs}{abs(ctrl_cm['Hyderabad']):.2f}</b> and <b>-{rs}{abs(ctrl_cm['Gurugram']):.2f}/order</b> even with the {rs}25 fee."
+        f"<b>1. VERDICT: END BLANKET FREE NIGHT DELIVERY; KEEP BENGALURU AT {rs}25 FEE; KEEP MUMBAI ON WATCH; CONSOLIDATE OR PAUSE HYDERABAD &amp; GURUGRAM</b><br/>"
+        f"Night orders lose <b>−{rs}21.52/order</b> on actuals, and free delivery's +36.6% launch lift vanished by Week 16 (0.0%) while cutting night variable margin per user −31%. "
+        f"Under a conservative <b>−7% volume adjustment</b> for removing free delivery (pooled ITT), Bengaluru stays above break-even (<b>~{adj_opsn['Bengaluru']:.1f}</b> vs. 37.1 orders/store-night) "
+        f"while Mumbai drops to <b>~{adj_opsn['Mumbai']:.1f}</b> (marginal break-even) — note this is a <i>{rs}25-fee scenario</i>, as both cities lose money on blended actuals."
     )
     dec_tbl = Table([[Paragraph(dec_txt, st["decision_box"])]], colWidths=[184 * mm])
     dec_tbl.setStyle(
@@ -231,15 +242,15 @@ def build_cfo_memo(data: dict, reg: str, bold: str, rs: str) -> int:
                 ("BACKGROUND", (0, 0), (-1, -1), LIGHT_BG),
                 ("LINEBEFORE", (0, 0), (0, -1), 3.5, TEAL),
                 ("BOX", (0, 0), (-1, -1), 0.5, BORDER),
-                ("TOPPADDING", (0, 0), (-1, -1), 6),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
                 ("LEFTPADDING", (0, 0), (-1, -1), 9),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 8),
             ]
         )
     )
     story.append(dec_tbl)
-    story.append(Spacer(1, 5))
+    story.append(Spacer(1, 4))
 
     # 2. 3 Pieces of Evidence
     story.append(Paragraph("2. Three Pieces of Evidence", st["h1"]))
@@ -272,10 +283,10 @@ def build_cfo_memo(data: dict, reg: str, bold: str, rs: str) -> int:
     # Compact City Summary Table
     tbl_rows = [
         ["City", "Avg/Store-Night", "W17–W20 Fcst", f"CM/Ord ({rs}25 fee)", f"CM/Ord ({rs}0 fee)", "Recommended Action"],
-        ["Bengaluru", f"{ch.loc['Bengaluru','actual_avg_orders_per_store_night']:.1f}", f"{fc_city['Bengaluru']:.1f}", f"+{rs}{ctrl_cm['Bengaluru']:.2f}", f"-{rs}{abs(free_cm['Bengaluru']):.2f}", "Keep @ Rs.25 fee".replace("Rs.", rs)],
-        ["Mumbai", f"{ch.loc['Mumbai','actual_avg_orders_per_store_night']:.1f}", f"{fc_city['Mumbai']:.1f}", f"+{rs}{ctrl_cm['Mumbai']:.2f}", f"-{rs}{abs(free_cm['Mumbai']):.2f}", "Keep @ Rs.25 fee".replace("Rs.", rs)],
-        ["Gurugram", f"{ch.loc['Gurugram','actual_avg_orders_per_store_night']:.1f}", f"{fc_city['Gurugram']:.1f}", f"-{rs}{abs(ctrl_cm['Gurugram']):.2f}", f"-{rs}{abs(free_cm['Gurugram']):.2f}", "Consolidate 4→2 or pause"],
-        ["Hyderabad", f"{ch.loc['Hyderabad','actual_avg_orders_per_store_night']:.1f}", f"{fc_city['Hyderabad']:.1f}", f"-{rs}{abs(ctrl_cm['Hyderabad']):.2f}", f"-{rs}{abs(free_cm['Hyderabad']):.2f}", "Consolidate 4→2 or pause"],
+        ["Bengaluru", f"{ch.loc['Bengaluru','actual_avg_orders_per_store_night']:.1f}", f"{fc_city['Bengaluru']:.1f}", f"+{rs}{ctrl_cm['Bengaluru']:.2f}", f"−{rs}{abs(free_cm['Bengaluru']):.2f}", f"Keep @ {rs}25 fee (~{adj_opsn['Bengaluru']:.1f} adj.)"],
+        ["Mumbai", f"{ch.loc['Mumbai','actual_avg_orders_per_store_night']:.1f}", f"{fc_city['Mumbai']:.1f}", f"+{rs}{ctrl_cm['Mumbai']:.2f}", f"−{rs}{abs(free_cm['Mumbai']):.2f}", f"Watch @ {rs}25 fee (~{adj_opsn['Mumbai']:.1f} adj.)"],
+        ["Gurugram", f"{ch.loc['Gurugram','actual_avg_orders_per_store_night']:.1f}", f"{fc_city['Gurugram']:.1f}", f"−{rs}{abs(ctrl_cm['Gurugram']):.2f}", f"−{rs}{abs(free_cm['Gurugram']):.2f}", "Consolidate 4→2 or pause"],
+        ["Hyderabad", f"{ch.loc['Hyderabad','actual_avg_orders_per_store_night']:.1f}", f"{fc_city['Hyderabad']:.1f}", f"−{rs}{abs(ctrl_cm['Hyderabad']):.2f}", f"−{rs}{abs(free_cm['Hyderabad']):.2f}", "Consolidate 4→2 or pause"],
     ]
     story.append(
         _build_styled_table(
@@ -441,7 +452,7 @@ def build_full_report(data: dict, reg: str, bold: str, rs: str) -> int:
     )
     story.append(Spacer(1, 18))
     kpi_rows = [
-        ["Metric", "Night (00–03 IST)", "Day (06–23 IST)", "Key Takeaway"],
+        ["Metric", "Night (00:00–04:00 IST)", "Day (06–23 IST)", "Key Takeaway"],
         ["Delivered Orders (W9–W16)", "29,343 (16.89%)", "144,383 (83.11%)", "316,981 total over W1–W16"],
         ["AOV (Gross GMV)", f"{rs}475.08", f"{rs}575.30", f"Night baskets {rs}100 smaller"],
         ["Contribution Margin / Order", f"-{rs}21.52 (adj -{rs}24.36)", f"+{rs}97.17 (adj +{rs}94.88)", f"{rs}70.23 fixed store drag"],

@@ -404,9 +404,12 @@ def main() -> None:
     # Executive Verdict Banner directly above KPIs/tabs
     st.markdown(
         "<div class='verdict-banner'>"
-        "<b>Verdict:</b> End blanket free night delivery; keep Night Owl in Bengaluru &amp; Mumbai at ₹25 fee; "
-        "consolidate or pause Hyderabad &amp; Gurugram. Night orders lose <b>−₹21.52/order</b> overall, and "
-        "free delivery's +36.6% launch lift vanished by Week 16 (0.0%) while cutting night variable margin −31%."
+        "<b>Verdict: End blanket free night delivery; keep Bengaluru at ₹25 fee; keep Mumbai on watch; "
+        "consolidate or pause Hyderabad &amp; Gurugram.</b><br/>"
+        "Night orders lose <b>−₹21.52/order</b> on actuals, and free delivery's +36.6% launch lift vanished by Week 16 (0.0%) "
+        "while cutting night variable margin per user −31%. Under a conservative <b>−7% volume adjustment</b> for removing "
+        "free delivery (pooled ITT), Bengaluru stays above break-even (<b>~41.8</b> vs. 37.1 orders/store-night) while Mumbai "
+        "drops to <b>~37.3</b> (marginal break-even) — note this is a <i>₹25-fee scenario</i>, as both cities lose money on blended actuals."
         "</div>",
         unsafe_allow_html=True,
     )
@@ -465,22 +468,39 @@ def main() -> None:
         else:
             st.info("Select both Night and Day hour bands post-launch to view the side-by-side waterfall.")
 
+        # Always show full W1–W16 trend on Overview (respecting city, hour band & experiment filters)
+        # so the W9 launch marker sits cleanly in the middle rather than clipped to the left axis.
+        wk_clauses = []
+        safe_cities = [c for c in filters.cities if c in config.CANONICAL_CITIES]
+        if safe_cities and len(safe_cities) < len(config.CANONICAL_CITIES):
+            quoted_c = ", ".join(f"'{c}'" for c in safe_cities)
+            wk_clauses.append(f"u.city IN ({quoted_c})")
+        elif not safe_cities:
+            wk_clauses.append("1 = 0")
+        safe_bands = [b for b in filters.hour_bands if b in config.HOUR_BAND_ORDER]
+        if safe_bands and len(safe_bands) < len(config.HOUR_BAND_ORDER):
+            quoted_b = ", ".join(f"'{b}'" for b in safe_bands)
+            wk_clauses.append(f"u.hour_band IN ({quoted_b})")
+        elif not safe_bands:
+            wk_clauses.append("1 = 0")
+        if filters.experiment_group in ("free_delivery", "control"):
+            wk_clauses.append(f"u.experiment_group = '{filters.experiment_group}'")
+        wk_where_sql = " AND ".join(wk_clauses) if wk_clauses else "1 = 1"
+
         week_df = con.execute(
             f"""
             SELECT week_num, day_night, COUNT(*) AS orders, SUM(net_gmv) AS net_gmv
             FROM orders_unit_economics u
-            WHERE {where_sql}
+            WHERE {wk_where_sql}
             GROUP BY week_num, day_night
             ORDER BY week_num
             """
         ).df()
         if not week_df.empty:
-            _render_finding("Weekly night volume settled smoothly post-launch without displacing daytime orders.")
+            _render_finding("Night orders fell from W9 to W16; daytime held steady.")
             st.plotly_chart(charts.fig_weekly_trend(week_df), width="stretch")
-
-        if not city_dn.empty:
-            with st.expander("Detail Table: City × Day/Night Margin Breakdown", expanded=False):
-                st.dataframe(_format_city_dn_table(city_dn), width="stretch", hide_index=True)
+            if filters.week_min != 1 or filters.week_max != 16:
+                st.caption("Showing full W1–W16 weekly trend (City, Hour Band, and Experiment filters still apply) so the W9 launch line has full pre-launch context.")
 
     # ── Tab 2: Unit Economics ────────────────────────────────────────────────
     with tabs[1]:
@@ -514,7 +534,7 @@ def main() -> None:
         if not city_dn.empty and "Night" in set(city_dn["day_night"]):
             st.plotly_chart(charts.fig_night_cm_by_city(city_dn), width="stretch")
         else:
-            st.info("Include `Night (00-03)` post-launch to view night CM/order by city.")
+            st.info("Include `Night (00:00–04:00)` post-launch to view night CM/order by city.")
 
         st.plotly_chart(
             charts.fig_breakeven_leverage(art["exp_city_het"], art["exp_meta"]["breakeven_overall"]),

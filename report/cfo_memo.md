@@ -5,9 +5,13 @@
 ---
 
 ## 1. Decision
-1. **End blanket free night delivery immediately.** Free delivery erodes variable margin by `-₹24.73/order` (`-₹12.48/user`) while its order lift has already decayed to zero by Week 16.
-2. **Keep Night Owl running in Bengaluru & Mumbai at the standard `₹25` delivery fee**, where both cities are already profitable (`+₹10.67/order` and `+₹4.52/order` at steady-state volume).
-3. **Consolidate or pause night operations in Hyderabad & Gurugram** (cut from 4 to 2 night dark stores/city—or pause entirely), since `22.6` and `23.4` orders/store-night sit ~40% below the `37.1` break-even bar, losing `-₹38.52` and `-₹37.26/order` even with the `₹25` fee.
+**Verdict: End blanket free night delivery; keep Bengaluru at ₹25 fee; keep Mumbai on watch; consolidate or pause Hyderabad & Gurugram.**
+
+Night orders lose `−₹21.52/order` on actuals, and free delivery's `+36.6%` launch lift vanished by Week 16 (`0.0%`) while cutting night variable margin per user `−31%`. Under a conservative `−7%` volume adjustment for removing free delivery (pooled ITT), Bengaluru stays above break-even (`~41.8` vs. `37.1` orders/store-night) while Mumbai drops to `~37.3` (marginal break-even) — note this is a **₹25-fee scenario**, as both cities lose money on blended actuals.
+
+1. **End blanket free night delivery immediately.** Free delivery erodes variable margin by `−₹24.73/order` (`−₹12.48/user`) while its order lift decayed to `0.0%` by Week 16.
+2. **Keep Bengaluru at the ₹25 delivery fee; keep Mumbai on watch at ₹25.** Unadjusted ₹25-fee scenarios sit at `+₹10.67` and `+₹4.52/order`; after a `−7%` volume adjustment, Bengaluru stays safely above break-even (`~41.8`) while Mumbai sits right at break-even (`~37.3`).
+3. **Consolidate or pause night operations in Hyderabad & Gurugram** (cut from 4 to 2 night dark stores/city—or pause entirely), since `22.6` and `23.4` orders/store-night sit ~40% below `37.1`, losing `−₹38.52` and `−₹37.26/order` even with the `₹25` fee.
 
 ## 2. Three Pieces of Evidence
 - **Unit Economics & City Bifurcation:** Blended night contribution margin is **`-₹21.52/order`** (`-₹24.36` refund-adjusted) vs **`+₹97.17` day**, driven by `₹70.23/order` in fixed night store cost (`₹2,060,800` across `896` store-nights). At the `₹25` fee, variable margin is **`+₹61.99/order`** (break-even = **`37.1` orders/store-night**); at `₹0`, it drops to **`+₹37.26`** (break-even = **`61.7`**). Only **1 of 16** night stores (`SBEN01`, `+₹0.25`) is positive under the blended experiment.
@@ -16,10 +20,10 @@
 
 | City | Avg Orders / Store-Night | W17–W20 Forecast | CM/Ord at ₹25 Fee | CM/Ord at ₹0 Fee | Action |
 |---|---:|---:|---:|---:|---|
-| **Bengaluru** | 45.0 | 42.9 | **+₹10.67** | -₹12.79 | Keep @ ₹25 fee |
-| **Mumbai** | 40.1 | 39.1 | **+₹4.52** | -₹20.95 | Keep @ ₹25 fee |
-| **Gurugram** | 23.4 | 22.7 | -₹37.26 | -₹61.85 | Cut 4→2 or pause |
-| **Hyderabad** | 22.6 | 21.7 | -₹38.52 | -₹64.49 | Cut 4→2 or pause |
+| **Bengaluru** | 45.0 | 42.9 | **+₹10.67** | −₹12.79 | Keep @ ₹25 fee |
+| **Mumbai** | 40.1 | 39.1 | **+₹4.52** | −₹20.95 | Watch @ ₹25 fee (~37.3 adj.) |
+| **Gurugram** | 23.4 | 22.7 | −₹37.26 | −₹61.85 | Cut 4→2 or pause |
+| **Hyderabad** | 22.6 | 21.7 | −₹38.52 | −₹64.49 | Cut 4→2 or pause |
 
 ## 3. Risks
 1. **Habitual night-user churn (`85.72%` repeat rate)** when removing `₹0` delivery — mitigate via a **`₹600+` minimum order value (MOV)** fee waiver rather than blanket free delivery.

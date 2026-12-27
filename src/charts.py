@@ -117,14 +117,14 @@ def fig_margin_waterfall(city_dn: pd.DataFrame) -> go.Figure:
         "Rider",
         "Packaging",
         "Fixed Store",
-        "Primary CM",
-        "Refund Drag",
-        "Refund-Adj CM",
+        "Contribution margin",
+        "Refunds",
+        "Post-Refund CM",
     ]
     measures = ["relative", "relative", "relative", "relative", "relative", "total", "relative", "total"]
 
     fig = make_subplots(
-        rows=1, cols=2, subplot_titles=("Night Orders (00–03 IST)", "Day Orders (06–23 IST)"),
+        rows=1, cols=2, subplot_titles=("Night Orders (00:00–04:00 IST)", "Day Orders (06–23 IST)"),
         shared_yaxes=True, horizontal_spacing=0.06,
     )
 
@@ -177,22 +177,37 @@ def fig_city_hour_heatmap(city_hb: pd.DataFrame) -> go.Figure:
     piv = city_hb.pivot(index="city", columns="hour_band", values="cm_per_order")
     cols = [c for c in order if c in piv.columns]
     piv = piv[cols].reindex([c for c in config.CANONICAL_CITIES if c in piv.index])
+    display_cols = [
+        "Night (00:00–04:00)" if c == "Night (00-03)" else c
+        for c in piv.columns
+    ]
 
     fig = go.Figure(
         data=go.Heatmap(
             z=piv.values,
-            x=list(piv.columns),
+            x=display_cols,
             y=list(piv.index),
             colorscale=[[0.0, PALETTE["coral"]], [0.38, "#F8D7D0"], [0.45, "#F7F9FC"], [1.0, PALETTE["teal"]]],
             zmid=0,
-            text=[[fmt_inr(v, decimals=1, signed=True) for v in row] for row in piv.values],
             customdata=[[fmt_inr(v, decimals=2, signed=True) for v in row] for row in piv.values],
-            texttemplate="%{text}",
-            textfont=dict(size=13, color=TEXT_COLOR),
             colorbar=dict(title=dict(text="CM / Order (₹)", font=dict(size=13, color=TEXT_COLOR)), tickfont=dict(size=13, color=TEXT_COLOR)),
             hovertemplate="City: %{y}<br>Band: %{x}<br><b>CM/Order: %{customdata}</b><extra></extra>",
         )
     )
+    # Per-cell annotations for crisp contrast: white text on dark teal (CM >= 40), dark text otherwise
+    for row_idx, city in enumerate(piv.index):
+        for col_idx, x_lbl in enumerate(display_cols):
+            val = piv.values[row_idx, col_idx]
+            if pd.isna(val):
+                continue
+            cell_color = "#FFFFFF" if float(val) >= 40.0 else TEXT_COLOR
+            fig.add_annotation(
+                x=x_lbl,
+                y=city,
+                text=fmt_inr(float(val), decimals=1, signed=True),
+                showarrow=False,
+                font=dict(family=FONT_FAMILY, size=13, color=cell_color),
+            )
     fig.update_layout(**_base_layout("Contribution Margin / Order (₹) by City × Hour Band", height=370))
     return fig
 
@@ -559,13 +574,22 @@ def fig_weekly_trend(week_df: pd.DataFrame) -> go.Figure:
                 hovertemplate="Week %{x}<br>" + seg + ": <b>%{y:,.0f} orders</b><extra></extra>",
             )
         )
-    fig.add_vline(
-        x=8.5, line_dash="dash", line_color=PALETTE["coral"],
-        annotation_text="Night Launch (W9)",
-        annotation_font=dict(size=13, color=TEXT_COLOR),
-    )
+    min_wk = int(week_df["week_num"].min()) if not week_df.empty else 1
+    max_wk = int(week_df["week_num"].max()) if not week_df.empty else 16
+    if min_wk <= 8 and max_wk >= 9:
+        fig.add_vline(
+            x=8.5, line_dash="dash", line_color=PALETTE["coral"],
+            annotation_text="Night Launch (W9)",
+            annotation_font=dict(size=13, color=TEXT_COLOR),
+        )
     fig.update_layout(
-        **_base_layout("Weekly Delivered Orders: Day vs Night", height=390, xaxis_title="Week", yaxis_title="Orders")
+        **_base_layout(
+            "Night orders fell from W9 to W16; daytime held steady",
+            subtitle="Weekly delivered orders (Day vs. Night, W1–W16 IST)" if (min_wk == 1 and max_wk == 16) else f"Weekly delivered orders (W{min_wk}–W{max_wk} IST)",
+            height=410,
+            xaxis_title="Week",
+            yaxis_title="Orders",
+        )
     )
     fig.update_layout(
         barmode="stack",
@@ -578,7 +602,7 @@ def fig_weekly_trend(week_df: pd.DataFrame) -> go.Figure:
             x=0.5,
             font=dict(size=13, color=TEXT_COLOR),
         ),
-        margin=dict(l=65, r=30, t=65, b=85),
+        margin=dict(l=65, r=30, t=80, b=85),
     )
     fig.update_xaxes(dtick=1, tickprefix="W")
     return fig

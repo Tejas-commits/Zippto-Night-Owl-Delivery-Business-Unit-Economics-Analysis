@@ -86,7 +86,7 @@ def render_kpi_strip(kpis: dict[str, float | int | None]) -> None:
                     "Night CM / Order",
                     fmt_inr(float(night_cm), decimals=2, signed=True),
                     help=(
-                        f"{int(kpis['night_orders'] or 0):,} night orders (00–03 IST) in current filter. "
+                        f"{int(kpis['night_orders'] or 0):,} night orders (00:00–04:00 IST) in current filter. "
                         f"Refund-adjusted sensitivity: {fmt_inr(float(night_adj), decimals=2, signed=True)}/order."
                     ),
                 )
@@ -94,7 +94,7 @@ def render_kpi_strip(kpis: dict[str, float | int | None]) -> None:
                 st.metric(
                     "Night CM / Order",
                     "—",
-                    help="No night orders in current filter selection (select Night (00-03)).",
+                    help="No night orders in current filter selection (select Night (00:00–04:00)).",
                 )
 
     with p_cols[1]:
@@ -157,7 +157,7 @@ def render_kpi_strip(kpis: dict[str, float | int | None]) -> None:
         s_cols[3].metric(
             "Night Repeat Rate",
             "—",
-            help="Include Night (00-03) in Hour Band filter to view Night Repeat Rate.",
+            help="Include Night (00:00–04:00) in Hour Band filter to view Night Repeat Rate.",
         )
     s_cols[4].metric(
         "On-Time %",

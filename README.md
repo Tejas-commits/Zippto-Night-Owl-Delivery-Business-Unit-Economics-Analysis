@@ -2,7 +2,7 @@
 
 **India AI Open (Round 2 — Data Analyst Build)** · Reproducible DuckDB + Python + Streamlit analysis of 16 weeks of Zippto orders (`340,249` raw rows → `316,981` cleaned delivered orders, IST).
 
-> **Headline Decision:** **End blanket free night delivery immediately** (lift decayed from `+36.6%` in W9 to `-0.03%` in W16 while burning `-₹24.73/order`). **Keep Night Owl in Bengaluru & Mumbai at the `₹25` delivery fee** (`+₹10.67` and `+₹4.52/order`), and **consolidate Hyderabad & Gurugram dark stores from 4 → 2 per city (or pause)**, saving `~₹2.76 lakh/month` in fixed store cost plus `~₹3.35 lakh/month` in foregone delivery fees.
+> **Verdict:** **End blanket free night delivery; keep Bengaluru at ₹25 fee; keep Mumbai on watch; consolidate or pause Hyderabad & Gurugram.** Night orders lose `−₹21.52/order` on actuals, and free delivery's `+36.6%` launch lift vanished by Week 16 (`0.0%`) while cutting night variable margin per user `−31%`. Under a conservative `−7%` volume adjustment for removing free delivery (pooled ITT), Bengaluru stays above break-even (`~41.8` vs. `37.1` orders/store-night) while Mumbai drops to `~37.3` (marginal break-even) — note this is a *₹25-fee scenario*, as both cities lose money on blended actuals.
 
 ---
 
