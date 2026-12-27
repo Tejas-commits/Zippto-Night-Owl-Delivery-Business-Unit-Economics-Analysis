@@ -42,41 +42,47 @@ class DashboardFilters:
 
 def render_sidebar_filters() -> DashboardFilters:
     """Render global sidebar controls and return active DashboardFilters."""
-    st.sidebar.header("Filters")
+    with st.sidebar:
+        st.header("Filters")
+        st.caption("Applies to **Overview**, **Unit Economics**, and **Store Drill-Down**.")
 
-    cities = st.sidebar.multiselect(
-        "City",
-        options=list(config.CANONICAL_CITIES),
-        default=list(config.CANONICAL_CITIES),
-    )
+        cities = st.multiselect(
+            "City",
+            options=list(config.CANONICAL_CITIES),
+            default=list(config.CANONICAL_CITIES),
+        )
 
-    hour_bands = st.sidebar.multiselect(
-        "Hour Band (IST)",
-        options=list(config.HOUR_BAND_ORDER),
-        default=list(config.HOUR_BAND_ORDER),
-    )
+        selected_bands = st.pills(
+            "Hour Band (IST)",
+            options=list(config.HOUR_BAND_ORDER),
+            default=list(config.HOUR_BAND_ORDER),
+            selection_mode="multi",
+        )
+        hour_bands = list(selected_bands) if selected_bands is not None else []
 
-    week_min, week_max = st.sidebar.slider(
-        "Week Range (W1–W8 Pre, W9–W16 Post)",
-        min_value=1,
-        max_value=16,
-        value=(9, 16),
-        format="W%d",
-    )
+        week_min, week_max = st.slider(
+            "Week Range (W1–W8 Pre, W9–W16 Post)",
+            min_value=1,
+            max_value=16,
+            value=(9, 16),
+            format="W%d",
+        )
 
-    experiment_group = st.sidebar.selectbox(
-        "Experiment Group",
-        options=["All", "free_delivery", "control"],
-        index=0,
-    )
+        experiment_group = st.selectbox(
+            "Experiment Group",
+            options=["All", "free_delivery", "control"],
+            index=0,
+        )
 
-    st.sidebar.markdown("---")
-    st.sidebar.caption(
-        "**Fixed Night Store Cost Note:** ₹2,300/store-night applies to 16 night-enabled "
-        "stores post-launch (W9–W16) and is allocated across that store-night's orders. "
-        "Filtering by `experiment_group` keeps the order-level allocated share so "
-        "per-order CM remains apples-to-apples."
-    )
+        st.markdown("---")
+        with st.expander("Fixed Cost Allocation Note", expanded=False):
+            st.caption(
+                "₹2,300/store-night applies to 16 night-enabled stores post-launch (W9–W16) "
+                "and is allocated across that store-night's orders. Filtering by "
+                "`experiment_group` keeps the order-level allocated share so per-order CM "
+                "remains apples-to-apples."
+            )
+
     return DashboardFilters(
         cities=cities,
         hour_bands=hour_bands,

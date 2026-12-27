@@ -175,11 +175,14 @@ def _summarize_result_with_gemini(api_key: str, question: str, sql: str, preview
 
 
 def render_sql_chat_tab(con: duckdb.DuckDBPyConnection) -> None:
-    """Render the Bonus 'Ask the Data' read-only Text-to-DuckDB SQL chat tab."""
-    st.subheader("Ask the Data — Read-Only Text-to-DuckDB SQL Chat")
+    """Render the 'Ask the Data' read-only Text-to-DuckDB SQL chat tab."""
+    st.markdown(
+        "<div class='section-finding'>Query cleaned DuckDB tables in plain English "
+        "with strict read-only guardrails.</div>",
+        unsafe_allow_html=True,
+    )
     st.caption(
-        "Powered by Gemini API with strict read-only SQL guardrails "
-        "(single-statement `SELECT`/`WITH` only, DDL/DML/file-IO blocked, auto `LIMIT 500`)."
+        "Powered by Gemini API — single-statement `SELECT`/`WITH` only, DDL/DML/file-IO blocked, auto `LIMIT 500`."
     )
 
     api_key = _get_gemini_api_key()
@@ -218,12 +221,6 @@ def render_sql_chat_tab(con: duckdb.DuckDBPyConnection) -> None:
                 st.error(f"Query execution failed: {exc}")
                 return
 
-        st.markdown("**Generated Read-Only SQL:**")
-        st.code(safe_sql, language="sql")
-
-        st.markdown(f"**Results ({len(res_df)} rows):**")
-        st.dataframe(res_df, width="stretch", hide_index=True)
-
         if not res_df.empty:
             with st.spinner("Summarizing answer..."):
                 try:
@@ -231,4 +228,12 @@ def render_sql_chat_tab(con: duckdb.DuckDBPyConnection) -> None:
                     summary = _summarize_result_with_gemini(api_key, question, safe_sql, preview_md)
                     st.success(summary)
                 except Exception:
-                    pass
+                    st.info("Query succeeded — see the results table below.")
+        else:
+            st.info("Query executed cleanly and returned 0 rows.")
+
+        st.markdown(f"**Results ({len(res_df)} rows):**")
+        st.dataframe(res_df, width="stretch", hide_index=True)
+
+        with st.expander("View Generated Read-Only SQL", expanded=False):
+            st.code(safe_sql, language="sql")

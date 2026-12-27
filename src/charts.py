@@ -25,23 +25,81 @@ PALETTE = {
 CITY_COLORS = {
     "Bengaluru": PALETTE["teal"],
     "Mumbai": PALETTE["navy"],
-    "Gurugram": PALETTE["amber"],
+    "Gurugram": PALETTE["purple"],
     "Hyderabad": PALETTE["coral"],
 }
 
+FONT_FAMILY = '"Source Sans Pro", "Segoe UI", sans-serif'
+TEXT_COLOR = "#1E293B"
+SUBTITLE_COLOR = "#475569"
 
-def _base_layout(title: str, height: int = 400, yaxis_title: str = "", xaxis_title: str = "") -> dict:
+MODEL_DISPLAY_NAMES = {
+    "holt_winters_damped": "Holt-Winters (damped)",
+    "sarimax_100x100_7": "SARIMAX (1,0,0)×(1,0,0,7)",
+    "seasonal_naive_7d": "Seasonal Naive (7-day)",
+}
+
+
+def fmt_inr(value: float, decimals: int = 2, signed: bool = False) -> str:
+    """Format INR values with minus sign strictly before ₹ (e.g., −₹21.52)."""
+    rounded = round(float(value), decimals)
+    if rounded == 0:
+        return f"₹{0:.{decimals}f}"
+    abs_str = f"{abs(rounded):,.{decimals}f}"
+    if rounded < 0:
+        return f"−₹{abs_str}"
+    prefix = "+" if signed else ""
+    return f"{prefix}₹{abs_str}"
+
+
+def _base_layout(
+    title: str,
+    height: int = 400,
+    yaxis_title: str = "",
+    xaxis_title: str = "",
+    subtitle: str | None = None,
+) -> dict:
+    title_text = (
+        f"{title}<br><span style='font-size:13px;font-weight:normal;color:{SUBTITLE_COLOR}'>{subtitle}</span>"
+        if subtitle
+        else title
+    )
+    top_margin = 82 if subtitle else 65
     return dict(
-        title=dict(text=title, font=dict(size=16, color=PALETTE["navy"])),
+        title=dict(
+            text=title_text,
+            font=dict(family=FONT_FAMILY, size=16, color=TEXT_COLOR),
+            y=0.96,
+            yanchor="top",
+        ),
         height=height,
         template="plotly_white",
-        font=dict(family="Inter, Segoe UI, Arial, sans-serif", size=12, color="#1F2933"),
+        font=dict(family=FONT_FAMILY, size=13, color=TEXT_COLOR),
         plot_bgcolor="white",
         paper_bgcolor="white",
-        margin=dict(l=55, r=30, t=55, b=50),
-        xaxis=dict(title=xaxis_title, gridcolor=PALETTE["grid"], showline=True, linecolor="#CBD2D9"),
-        yaxis=dict(title=yaxis_title, gridcolor=PALETTE["grid"], zeroline=True, zerolinecolor="#9AA5B1"),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1.0),
+        margin=dict(l=55, r=30, t=top_margin, b=55),
+        xaxis=dict(
+            title=dict(text=xaxis_title, font=dict(size=13, color=TEXT_COLOR)),
+            tickfont=dict(size=13, color=TEXT_COLOR),
+            gridcolor=PALETTE["grid"],
+            showline=True,
+            linecolor="#CBD2D9",
+        ),
+        yaxis=dict(
+            title=dict(text=yaxis_title, font=dict(size=13, color=TEXT_COLOR)),
+            tickfont=dict(size=13, color=TEXT_COLOR),
+            gridcolor=PALETTE["grid"],
+            zeroline=True,
+            zerolinecolor="#9AA5B1",
+        ),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom",
+            y=1.02,
+            xanchor="right",
+            x=1.0,
+            font=dict(size=13, color=TEXT_COLOR),
+        ),
     )
 
 
@@ -54,14 +112,14 @@ def fig_margin_waterfall(city_dn: pd.DataFrame) -> go.Figure:
         return float(df[col].sum() / df["orders"].sum())
 
     labels = [
-        "Goods Margin<br>(22% net of disc.)",
+        "Goods Margin",
         "Delivery Fee",
-        "Rider Cost",
+        "Rider",
         "Packaging",
-        "Fixed Night<br>Store Cost",
-        "Primary CM<br>/ Order",
-        "Refund-Adj<br>Sensitivity",
-        "Refund-Adj CM<br>/ Order",
+        "Fixed Store",
+        "Primary CM",
+        "Refund Drag",
+        "Refund-Adj CM",
     ]
     measures = ["relative", "relative", "relative", "relative", "relative", "total", "relative", "total"]
 
@@ -81,7 +139,11 @@ def fig_margin_waterfall(city_dn: pd.DataFrame) -> go.Figure:
         adj_cm = prim_cm + ref_adj
 
         vals = [n_gm, d_fee, rider, pkg, fixed, prim_cm, ref_adj, adj_cm]
-        text = [f"₹{v:+.1f}" if m == "relative" else f"<b>₹{v:+.2f}</b>" for v, m in zip(vals, measures)]
+        text = [
+            fmt_inr(v, decimals=1, signed=True) if m == "relative" else f"<b>{fmt_inr(v, decimals=2, signed=True)}</b>"
+            for v, m in zip(vals, measures)
+        ]
+        hover_vals = [fmt_inr(v, decimals=2, signed=True) for v in vals]
         fig.add_trace(
             go.Waterfall(
                 name=label,
@@ -90,19 +152,22 @@ def fig_margin_waterfall(city_dn: pd.DataFrame) -> go.Figure:
                 x=labels,
                 y=vals,
                 text=text,
+                customdata=hover_vals,
                 textposition="outside",
                 connector=dict(line=dict(color="#CBD2D9", width=1)),
                 increasing=dict(marker=dict(color=PALETTE["teal"])),
                 decreasing=dict(marker=dict(color=PALETTE["coral"])),
                 totals=dict(marker=dict(color=PALETTE["navy"])),
-                hovertemplate="%{x}: <b>₹%{y:+.2f}/order</b><extra></extra>",
+                hovertemplate="%{x}: <b>%{customdata}/order</b><extra></extra>",
             ),
             row=1, col=col_idx,
         )
 
-    fig.update_layout(**_base_layout("Unit Economics Waterfall per Order (Post-Launch W9–W16)", height=450, yaxis_title="INR / Order"))
-    fig.update_layout(showlegend=False)
-    fig.update_xaxes(tickangle=-20)
+    fig.update_layout(**_base_layout("Unit Economics Waterfall per Order (Post-Launch W9–W16)", height=470, yaxis_title="INR / Order"))
+    fig.update_layout(showlegend=False, margin=dict(l=60, r=30, t=80, b=95))
+    fig.update_xaxes(tickangle=-30, tickfont=dict(size=13, color=TEXT_COLOR))
+    fig.update_yaxes(tickfont=dict(size=13, color=TEXT_COLOR))
+    fig.update_annotations(font=dict(family=FONT_FAMILY, size=14, color=TEXT_COLOR))
     return fig
 
 
@@ -120,20 +185,23 @@ def fig_city_hour_heatmap(city_hb: pd.DataFrame) -> go.Figure:
             y=list(piv.index),
             colorscale=[[0.0, PALETTE["coral"]], [0.38, "#F8D7D0"], [0.45, "#F7F9FC"], [1.0, PALETTE["teal"]]],
             zmid=0,
-            text=[[f"₹{v:+.1f}" for v in row] for row in piv.values],
+            text=[[fmt_inr(v, decimals=1, signed=True) for v in row] for row in piv.values],
+            customdata=[[fmt_inr(v, decimals=2, signed=True) for v in row] for row in piv.values],
             texttemplate="%{text}",
-            textfont=dict(size=12, color="#1F2933"),
-            colorbar=dict(title="CM / Order (₹)"),
-            hovertemplate="City: %{y}<br>Band: %{x}<br><b>CM/Order: ₹%{z:+.2f}</b><extra></extra>",
+            textfont=dict(size=13, color=TEXT_COLOR),
+            colorbar=dict(title=dict(text="CM / Order (₹)", font=dict(size=13, color=TEXT_COLOR)), tickfont=dict(size=13, color=TEXT_COLOR)),
+            hovertemplate="City: %{y}<br>Band: %{x}<br><b>CM/Order: %{customdata}</b><extra></extra>",
         )
     )
-    fig.update_layout(**_base_layout("Contribution Margin / Order (₹) by City × Hour Band", height=360))
+    fig.update_layout(**_base_layout("Contribution Margin / Order (₹) by City × Hour Band", height=370))
     return fig
 
 
 def fig_night_cm_by_city(city_dn: pd.DataFrame) -> go.Figure:
     """Horizontal bar chart of Night CM/order by city (primary vs refund-adjusted)."""
     night = city_dn[city_dn["day_night"] == "Night"].sort_values("cm_per_order", ascending=True)
+    primary_labels = [fmt_inr(v, decimals=2, signed=True) for v in night["cm_per_order"]]
+    refund_labels = [fmt_inr(v, decimals=2, signed=True) for v in night["cm_per_order_refund_adj"]]
     fig = go.Figure()
     fig.add_trace(
         go.Bar(
@@ -142,9 +210,11 @@ def fig_night_cm_by_city(city_dn: pd.DataFrame) -> go.Figure:
             x=night["cm_per_order"],
             orientation="h",
             marker_color=PALETTE["coral"],
-            text=[f"₹{v:+.2f}" for v in night["cm_per_order"]],
+            text=primary_labels,
+            customdata=primary_labels,
             textposition="outside",
-            hovertemplate="%{y}: <b>₹%{x:+.2f}/order</b><extra>Primary</extra>",
+            textfont=dict(size=13, color=TEXT_COLOR),
+            hovertemplate="%{y}: <b>%{customdata}/order</b><extra>Primary</extra>",
         )
     )
     fig.add_trace(
@@ -154,14 +224,34 @@ def fig_night_cm_by_city(city_dn: pd.DataFrame) -> go.Figure:
             x=night["cm_per_order_refund_adj"],
             orientation="h",
             marker_color=PALETTE["navy"],
-            text=[f"₹{v:+.2f}" for v in night["cm_per_order_refund_adj"]],
+            text=refund_labels,
+            customdata=refund_labels,
             textposition="outside",
-            hovertemplate="%{y}: <b>₹%{x:+.2f}/order</b><extra>Refund-Adj</extra>",
+            textfont=dict(size=13, color=TEXT_COLOR),
+            hovertemplate="%{y}: <b>%{customdata}/order</b><extra>Refund-Adj</extra>",
         )
     )
-    fig.add_vline(x=0, line_color="#1F2933", line_width=1.5)
-    fig.update_layout(**_base_layout("Night Contribution Margin / Order by City (Post-Launch)", height=360, xaxis_title="INR / Night Order"))
-    fig.update_layout(barmode="group")
+    fig.add_vline(x=0, line_color=TEXT_COLOR, line_width=1.5)
+    fig.update_layout(
+        **_base_layout(
+            "Night Contribution Margin / Order by City (Post-Launch)",
+            height=400,
+            xaxis_title="INR / Night Order",
+        )
+    )
+    fig.update_layout(
+        barmode="group",
+        xaxis_range=[-68, 2],
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.22,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=13, color=TEXT_COLOR),
+        ),
+        margin=dict(l=90, r=30, t=65, b=95),
+    )
     return fig
 
 
@@ -182,40 +272,74 @@ def fig_breakeven_leverage(city_het: pd.DataFrame, breakeven_meta: dict) -> go.F
         go.Scatter(
             x=opsn, y=cm_ctrl, mode="lines", name="Control (₹25 fee)",
             line=dict(color=PALETTE["teal"], width=3),
-            hovertemplate="%{x:.1f} orders/store-night → <b>₹%{y:+.2f}/order</b><extra>₹25 fee</extra>",
+            customdata=[fmt_inr(v, decimals=2, signed=True) for v in cm_ctrl],
+            hovertemplate="%{x:.1f} orders/store-night → <b>%{customdata}/order</b><extra>₹25 fee</extra>",
         )
     )
     fig.add_trace(
         go.Scatter(
             x=opsn, y=cm_free, mode="lines", name="Free Delivery (₹0 fee)",
             line=dict(color=PALETTE["coral"], width=3, dash="dash"),
-            hovertemplate="%{x:.1f} orders/store-night → <b>₹%{y:+.2f}/order</b><extra>₹0 fee</extra>",
+            customdata=[fmt_inr(v, decimals=2, signed=True) for v in cm_free],
+            hovertemplate="%{x:.1f} orders/store-night → <b>%{customdata}/order</b><extra>₹0 fee</extra>",
         )
     )
-    fig.add_hline(y=0, line_color="#1F2933", line_width=1.2)
-    fig.add_vline(x=be_ctrl, line_dash="dot", line_color=PALETTE["teal"],
-                  annotation_text=f"₹25 break-even: {be_ctrl:.1f}", annotation_position="top left")
-    fig.add_vline(x=be_free, line_dash="dot", line_color=PALETTE["coral"],
-                  annotation_text=f"₹0 break-even: {be_free:.1f}", annotation_position="top right")
+    fig.add_hline(y=0, line_color=TEXT_COLOR, line_width=1.2)
+    fig.add_vline(
+        x=be_ctrl, line_dash="dot", line_color=PALETTE["teal"],
+        annotation_text=f"₹25 break-even: {be_ctrl:.1f}",
+        annotation_position="top left",
+        annotation_font=dict(size=13, color=TEXT_COLOR),
+    )
+    fig.add_vline(
+        x=be_free, line_dash="dot", line_color=PALETTE["coral"],
+        annotation_text=f"₹0 break-even: {be_free:.1f}",
+        annotation_position="top right",
+        annotation_font=dict(size=13, color=TEXT_COLOR),
+    )
 
+    label_positions = {
+        "Gurugram": "top center",
+        "Hyderabad": "bottom center",
+        "Mumbai": "bottom center",
+        "Bengaluru": "top center",
+    }
     for _, r in city_het.iterrows():
+        city = str(r["city"])
         x_val = float(r["actual_avg_orders_per_store_night"])
         y_val = vm_ctrl - fixed / x_val
+        y_fmt = fmt_inr(y_val, decimals=2, signed=True)
         fig.add_trace(
             go.Scatter(
                 x=[x_val], y=[y_val], mode="markers+text",
-                marker=dict(size=10, color=CITY_COLORS.get(r["city"], PALETTE["navy"]), line=dict(color="white", width=1.5)),
-                text=[r["city"]], textposition="bottom center",
+                marker=dict(size=11, color=CITY_COLORS.get(city, PALETTE["navy"]), line=dict(color="white", width=1.5)),
+                text=[city],
+                textposition=label_positions.get(city, "bottom center"),
+                textfont=dict(size=13, color=TEXT_COLOR),
                 showlegend=False,
-                hovertemplate=f"<b>{r['city']}</b><br>Avg: {x_val:.1f} orders/store-night<br>CM at ₹25 fee: ₹{y_val:+.2f}/order<extra></extra>",
+                hovertemplate=f"<b>{city}</b><br>Avg: {x_val:.1f} orders/store-night<br>CM at ₹25 fee: {y_fmt}/order<extra></extra>",
             )
         )
 
     fig.update_layout(
         **_base_layout(
-            "Night Store Break-Even Curve: Orders / Store-Night vs. CM / Order",
-            height=420, xaxis_title="Orders per Night-Enabled Store per Night", yaxis_title="CM / Night Order (₹)",
+            "Scenario: Break-Even if 100% Paid ₹25 Fee (37.1) vs. ₹0 Fee (61.7)",
+            subtitle="Plotted city points represent the ₹25-fee scenario (unlike actuals, which blend ~50% free delivery)",
+            height=450,
+            xaxis_title="Orders per Night-Enabled Store per Night",
+            yaxis_title="CM / Night Order (₹)",
         )
+    )
+    fig.update_layout(
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.20,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=13, color=TEXT_COLOR),
+        ),
+        margin=dict(l=65, r=30, t=82, b=90),
     )
     return fig
 
@@ -247,8 +371,9 @@ def fig_novelty_curve(novelty_df: pd.DataFrame, trend_meta: dict) -> go.Figure:
             name="Weekly Lift (%)",
             line=dict(color=PALETTE["teal"], width=3),
             marker=dict(size=8),
-            text=[f"{v:+.1f}%" for v in lift],
+            text=["0.0%" if round(float(v), 1) == 0 else f"{v:+.1f}%" for v in lift],
             textposition="top center",
+            textfont=dict(size=13, color=TEXT_COLOR),
             hovertemplate="Week %{x}<br><b>Lift: %{y:+.2f}%</b><extra></extra>",
         )
     )
@@ -259,12 +384,23 @@ def fig_novelty_curve(novelty_df: pd.DataFrame, trend_meta: dict) -> go.Figure:
             line=dict(color=PALETTE["coral"], width=2, dash="dash"),
         )
     )
-    fig.add_hline(y=0, line_color="#1F2933", line_width=1.2)
+    fig.add_hline(y=0, line_color=TEXT_COLOR, line_width=1.2)
     fig.update_layout(
         **_base_layout(
-            "Free-Delivery Experiment: Weekly Night Orders Lift & Novelty Decay (W9–W16)",
-            height=420, xaxis_title="Experiment Week (Post-Launch)", yaxis_title="Lift vs. Control (%)",
+            "Free delivery lift disappeared by Week 16 (+36.6% → 0.0%)",
+            height=430, xaxis_title="Experiment Week (Post-Launch)", yaxis_title="Lift vs. Control (%)",
         )
+    )
+    fig.update_layout(
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.20,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=13, color=TEXT_COLOR),
+        ),
+        margin=dict(l=60, r=30, t=65, b=88),
     )
     fig.update_xaxes(dtick=1, tickprefix="W")
     return fig
@@ -294,26 +430,52 @@ def fig_did_event_study(event_df: pd.DataFrame, pt_meta: dict) -> go.Figure:
             hovertemplate="Week %{x}<br><b>Diff: %{y:+.4f} day orders/user</b><extra></extra>",
         )
     )
-    fig.add_hline(y=0, line_color="#1F2933", line_width=1.2)
+    fig.add_hline(y=0, line_color=TEXT_COLOR, line_width=1.2)
     fig.add_vline(
         x=8.5, line_dash="dash", line_color=PALETTE["coral"],
         annotation_text=f"Launch (W9)<br>Pre-trend p={pt_meta['p_value']:.3f}",
         annotation_position="top left",
+        annotation_font=dict(size=13, color=TEXT_COLOR),
     )
     fig.update_layout(
         **_base_layout(
-            "Bonus A: Daytime Orders Event Study (Parallel Trends W1–W8 vs Post W9–W16)",
-            height=400, xaxis_title="Week", yaxis_title="Treat − Control (Day Orders / User)",
+            f"Daytime Orders Event Study: Parallel Trends Hold (W1–W8 p = {pt_meta['p_value']:.3f})",
+            height=420, xaxis_title="Week", yaxis_title="Treat − Control (Day Orders / User)",
         )
+    )
+    fig.update_layout(
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.20,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=13, color=TEXT_COLOR),
+        ),
+        margin=dict(l=65, r=30, t=65, b=88),
     )
     fig.update_xaxes(dtick=1, tickprefix="W")
     return fig
 
 
 def fig_forecast_fan(
-    hist_df: pd.DataFrame, bt_daily_df: pd.DataFrame, fc_total_df: pd.DataFrame, model_name: str
+    hist_df: pd.DataFrame,
+    bt_daily_df: pd.DataFrame,
+    fc_total_df: pd.DataFrame,
+    model_name: str,
+    mape_pct: float | None = None,
 ) -> go.Figure:
-    """28-day night demand forecast fan chart (history + holdout backtest + 80%/95% PIs)."""
+    """28-day night demand forecast fan chart (history + holdout backtest + 80% PI)."""
+    clean_model = MODEL_DISPLAY_NAMES.get(model_name, model_name.replace("_", " ").title())
+    if mape_pct is None:
+        bt_metrics_path = config.PROCESSED_DIR / "forecast_backtest_metrics.csv"
+        if bt_metrics_path.exists():
+            bt_m = pd.read_csv(bt_metrics_path)
+            match = bt_m.loc[bt_m["model"] == model_name, "mape_pct"]
+            if not match.empty:
+                mape_pct = float(match.iloc[0])
+
+    subtitle = f"Model: {clean_model} · Error (MAPE): {mape_pct:.1f}%" if mape_pct is not None else f"Model: {clean_model}"
     fig = go.Figure()
 
     # History
@@ -335,22 +497,13 @@ def fig_forecast_fan(
         )
     )
 
-    # 95% PI band
+    # 80% PI band only (95% band removed for visual clarity)
     fc_x = list(fc_total_df["night_date"])
     fig.add_trace(
         go.Scatter(
             x=fc_x + fc_x[::-1],
-            y=list(fc_total_df["upper_95"]) + list(fc_total_df["lower_95"][::-1]),
-            fill="toself", fillcolor="rgba(15, 139, 141, 0.14)",
-            line=dict(color="rgba(255,255,255,0)"), name="95% PI", hoverinfo="skip",
-        )
-    )
-    # 80% PI band
-    fig.add_trace(
-        go.Scatter(
-            x=fc_x + fc_x[::-1],
             y=list(fc_total_df["upper_80"]) + list(fc_total_df["lower_80"][::-1]),
-            fill="toself", fillcolor="rgba(15, 139, 141, 0.28)",
+            fill="toself", fillcolor="rgba(15, 139, 141, 0.24)",
             line=dict(color="rgba(255,255,255,0)"), name="80% PI", hoverinfo="skip",
         )
     )
@@ -358,7 +511,7 @@ def fig_forecast_fan(
     fig.add_trace(
         go.Scatter(
             x=fc_total_df["night_date"], y=fc_total_df["point_forecast"],
-            mode="lines", name=f"28-Day Forecast ({model_name})",
+            mode="lines", name=clean_model,
             line=dict(color=PALETTE["teal"], width=2.8),
             hovertemplate="%{x|%b %d}<br>Forecast: <b>%{y:.0f} orders</b><extra></extra>",
         )
@@ -367,14 +520,29 @@ def fig_forecast_fan(
     be_daily = 16 * 37.11
     fig.add_hline(
         y=be_daily, line_dash="dash", line_color=PALETTE["coral"],
-        annotation_text=f"Break-even (₹25 fee): {be_daily:.0f}/night",
+        annotation_text="Scenario: ₹25-fee break-even (37.1 × 16 stores)",
         annotation_position="top right",
+        annotation_font=dict(size=13, color=TEXT_COLOR),
     )
     fig.update_layout(
         **_base_layout(
-            "Bonus B: 4-Week Night Demand Forecast (W17–W20) with 80% & 95% PIs",
-            height=430, xaxis_title="Date (IST)", yaxis_title="Daily Night Orders",
+            "Night demand stays near 506 orders/day — ~88 short of the 594/day ₹25-fee break-even",
+            subtitle=subtitle,
+            height=450,
+            xaxis_title="Date (IST)",
+            yaxis_title="Daily Night Orders",
         )
+    )
+    fig.update_layout(
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.20,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=13, color=TEXT_COLOR),
+        ),
+        margin=dict(l=60, r=30, t=82, b=90),
     )
     return fig
 
@@ -391,11 +559,27 @@ def fig_weekly_trend(week_df: pd.DataFrame) -> go.Figure:
                 hovertemplate="Week %{x}<br>" + seg + ": <b>%{y:,.0f} orders</b><extra></extra>",
             )
         )
-    fig.add_vline(x=8.5, line_dash="dash", line_color=PALETTE["coral"], annotation_text="Night Launch (W9)")
-    fig.update_layout(
-        **_base_layout("Weekly Delivered Orders: Day vs Night", height=360, xaxis_title="Week", yaxis_title="Orders")
+    fig.add_vline(
+        x=8.5, line_dash="dash", line_color=PALETTE["coral"],
+        annotation_text="Night Launch (W9)",
+        annotation_font=dict(size=13, color=TEXT_COLOR),
     )
-    fig.update_layout(barmode="stack")
+    fig.update_layout(
+        **_base_layout("Weekly Delivered Orders: Day vs Night", height=390, xaxis_title="Week", yaxis_title="Orders")
+    )
+    fig.update_layout(
+        barmode="stack",
+        yaxis_range=[0, 25500],
+        legend=dict(
+            orientation="h",
+            yanchor="top",
+            y=-0.20,
+            xanchor="center",
+            x=0.5,
+            font=dict(size=13, color=TEXT_COLOR),
+        ),
+        margin=dict(l=65, r=30, t=65, b=85),
+    )
     fig.update_xaxes(dtick=1, tickprefix="W")
     return fig
 
@@ -426,13 +610,13 @@ def export_report_figures() -> list[str]:
 
     exports = {
         "01_margin_waterfall.png": (fig_margin_waterfall(city_dn), 1050, 480),
-        "02_city_hour_heatmap.png": (fig_city_hour_heatmap(city_hb), 950, 380),
-        "03_night_cm_by_city.png": (fig_night_cm_by_city(city_dn), 950, 380),
-        "04_breakeven_leverage.png": (fig_breakeven_leverage(city_het, exp_meta["breakeven_overall"]), 1000, 450),
-        "05_novelty_decay.png": (fig_novelty_curve(novelty_df, exp_meta["novelty_trend"]), 1000, 440),
-        "06_did_event_study.png": (fig_did_event_study(event_df, did_meta["parallel_trends_test"]), 1000, 420),
-        "07_forecast_28d.png": (fig_forecast_fan(hist_df, bt_daily_df, fc_total_df, fc_meta["winning_model"]), 1050, 450),
-        "08_weekly_orders.png": (fig_weekly_trend(week_df), 1000, 380),
+        "02_city_hour_heatmap.png": (fig_city_hour_heatmap(city_hb), 950, 390),
+        "03_night_cm_by_city.png": (fig_night_cm_by_city(city_dn), 950, 420),
+        "04_breakeven_leverage.png": (fig_breakeven_leverage(city_het, exp_meta["breakeven_overall"]), 1000, 470),
+        "05_novelty_decay.png": (fig_novelty_curve(novelty_df, exp_meta["novelty_trend"]), 1000, 450),
+        "06_did_event_study.png": (fig_did_event_study(event_df, did_meta["parallel_trends_test"]), 1000, 440),
+        "07_forecast_28d.png": (fig_forecast_fan(hist_df, bt_daily_df, fc_total_df, fc_meta["winning_model"]), 1050, 470),
+        "08_weekly_orders.png": (fig_weekly_trend(week_df), 1000, 400),
     }
 
     written = []
