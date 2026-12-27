@@ -1,0 +1,43 @@
+{
+  "srm": {
+    "n_free_delivery": 21098,
+    "n_control": 20902,
+    "pct_free_delivery": 50.2333,
+    "pct_control": 49.7667,
+    "chi2_stat": 0.9146666666666666,
+    "p_value": 0.33887923920748797,
+    "srm_flag_p_lt_001": false
+  },
+  "city_balance_chi2": 2.4061572696258606,
+  "city_balance_p_value": 0.4924894781041237,
+  "novelty_trend": {
+    "slope_pct_per_week": -4.25794797681422,
+    "intercept": 68.27053955028657,
+    "r_value": -0.9024643083945612,
+    "p_value": 0.0021533145059902032,
+    "std_err": 0.8297260657506624
+  },
+  "breakeven_overall": {
+    "control_25_var_margin_per_order": 61.98528149238354,
+    "free_0_var_margin_per_order": 37.25838391519614,
+    "breakeven_control_25_orders_per_store_night": 37.105582883940166,
+    "breakeven_free_0_orders_per_store_night": 61.73107253484298,
+    "actual_avg_orders_per_store_night": 32.74888392857143
+  },
+  "sutva_delivered_minutes_test": {
+    "metric": "Night delivered_minutes (SUTVA rider-pool check)",
+    "unit": "minutes",
+    "test": "Welch t-test",
+    "control_mean": 12.515343292368827,
+    "treatment_mean": 12.513583851720197,
+    "abs_diff": -0.0017594406486303171,
+    "lift_pct": -0.014058269178307548,
+    "se": 0.04090547000965516,
+    "ci_low": -0.08193607525083196,
+    "ci_high": 0.07841719395357133,
+    "p_value": 0.9656919837981313,
+    "n_control": 13589,
+    "n_treatment": 15754,
+    "note": "Checks whether treatment orders experience differential rider congestion"
+  }
+}

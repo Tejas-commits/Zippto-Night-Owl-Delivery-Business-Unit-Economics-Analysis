@@ -1,0 +1,24 @@
+{
+  "panel_rows": 84000,
+  "observational": {
+    "naive_post_diff_adopter_vs_non": 0.001813638827561359,
+    "pre_existing_diff_adopter_vs_non": 0.05481925023262946,
+    "adopter_post_minus_pre": -0.01483050847457612,
+    "nonadopter_post_minus_pre": 0.03817510293049198
+  },
+  "parallel_trends_test": {
+    "reference_week": 8,
+    "tested_weeks": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "stat": 11.423889658596535,
+    "p_value": 0.12116819868102126,
+    "parallel_trends_holds_p_gt_005": true
+  }
+}

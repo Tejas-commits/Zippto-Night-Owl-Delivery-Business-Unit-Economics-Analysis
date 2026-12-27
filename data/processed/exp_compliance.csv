@@ -1,0 +1,3 @@
+experiment_group,delivery_fee,night_orders,avg_gmv,avg_delivered_minutes,on_time_pct
+control,25.0,13589,474.54,12.515,80.26
+free_delivery,0.0,15754,475.54,12.514,80.36

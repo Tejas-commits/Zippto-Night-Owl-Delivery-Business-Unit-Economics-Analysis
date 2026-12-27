@@ -1,0 +1,28 @@
+# Environment & secrets (NEVER commit)
+.env
+.env.local
+.streamlit/secrets.toml
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# DuckDB WAL / temp lock files (compact Parquet files in data/processed/ ARE tracked)
+*.duckdb.wal
+*.duckdb.tmp
+data/processed/zippto.duckdb
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

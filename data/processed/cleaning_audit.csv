@@ -1,0 +1,24 @@
+stage,metric,value,unit
+1_raw,Raw order rows ingested,340249.0,rows
+1_raw,Raw orders total GMV (all statuses incl. refunds & test),183089049.26,INR
+2_city_normalization,Distinct raw city spellings,13.0,distinct_values
+2_city_normalization,Distinct cleaned canonical cities,4.0,distinct_values
+2_city_normalization,Unmapped city rows after cleaning,0.0,rows
+2_city_normalization,City mismatches vs dim_stores,0.0,rows
+3_timestamps,"Raw rows stamped in UTC (legacy_pos, ISO Z)",102224.0,rows
+3_timestamps,UTC rows crossing calendar date on +05:30 IST conversion,10423.0,rows
+3_timestamps,UTC rows falling in Night window (00:00-03:59 IST),10206.0,rows
+4_deduplication,Exact full-row duplicates in raw_orders,1133.0,rows
+4_deduplication,Total duplicate order_id rows removed (Q10 primary),3702.0,rows
+4_deduplication,Duplicate order_id rows removed (non-test only),3685.0,rows
+4_deduplication,Duplicate order_id rows removed (is_test = TRUE),17.0,rows
+4_deduplication,Unique order rows remaining after deduplication,336547.0,rows
+5_test_quarantine,Unique test rows quarantined (is_test = TRUE),900.0,rows
+6_status_split,"Cleaned DELIVERED orders (all 16 weeks, Q1)",316981.0,orders
+6_status_split,Cleaned DELIVERED gross GMV (all 16 weeks),179631206.2,INR
+6_status_split,Cleaned REFUNDED rows (linked via -R base_order_id),10005.0,rows
+6_status_split,Cleaned REFUNDED total amount (negative),-3374553.45,INR
+6_status_split,Orphan refunds (missing parent DELIVERED order),0.0,rows
+6_status_split,Night-order refunds carrying DAY refund timestamp (trap check),1357.0,rows
+6_status_split,Day-order refunds carrying NIGHT refund timestamp (trap check),2946.0,rows
+6_status_split,Cleaned CANCELLED orders (excluded from delivered KPIs),8661.0,orders

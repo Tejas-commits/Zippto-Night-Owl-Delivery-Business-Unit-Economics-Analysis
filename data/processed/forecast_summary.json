@@ -1,0 +1,19 @@
+{
+  "train_start": "2026-09-28",
+  "train_end": "2026-11-08",
+  "test_start": "2026-11-09",
+  "test_end": "2026-11-22",
+  "winning_model": "holt_winters_damped",
+  "forecast_start": "2026-11-23",
+  "forecast_end": "2026-12-20",
+  "total_28d_forecast_orders": 14157.047063764257,
+  "avg_daily_forecast_orders": 505.6088237058663,
+  "avg_orders_per_store_night_forecast": 31.600551481616645,
+  "breakeven_control_25_orders_per_store_night": 37.11,
+  "city_shares_used": {
+    "Bengaluru": 0.33922,
+    "Gurugram": 0.17976,
+    "Hyderabad": 0.17164,
+    "Mumbai": 0.30938
+  }
+}
